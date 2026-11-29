@@ -50,7 +50,7 @@ function fillPageCopy(data = DEFAULT_PAGE_COPY) {
   byId("pageCopyIntro").value = copy.intro || "";
   byId("pageCopyWhyTitle").value = copy.whyTitle || "";
   byId("pageCopyHowTitle").value = copy.howTitle || "";
-  byId("pageCopyBenefits").value = (Array.isArray(copy.benefits) ? copy.benefits : DEFAULT_PAGE_COPY.benefits).join("\\n");
+  byId("pageCopyBenefits").value = (Array.isArray(copy.benefits) ? copy.benefits : DEFAULT_PAGE_COPY.benefits).join("\n");
   byId("pageCopyHowText").value = copy.howText || "";
   byId("pageCopyContactTitle").value = copy.contactTitle || "";
   byId("pageCopyContactText").value = copy.contactText || "";
@@ -67,7 +67,7 @@ onValue(ref(db, "sponsors/_pageContent"), snapshot => {
 byId("savePageCopy").addEventListener("click", async () => {
   const button = byId("savePageCopy");
   const benefits = byId("pageCopyBenefits").value
-    .split("\\n")
+    .split("\n")
     .map(item => item.trim())
     .filter(Boolean);
   const payload = {
