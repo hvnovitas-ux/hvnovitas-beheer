@@ -1,10 +1,26 @@
 import { db, auth } from "./firebase.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { ref, push, update, remove, onValue } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
+import { ref, push, update, remove, set, onValue } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
 
 const byId = id => document.getElementById(id);
 const sponsorList = byId("sponsorList");
 const eventList = byId("eventList");
+const DEFAULT_PAGE_COPY = {
+  title: "Word sponsor van HV Novitas",
+  intro: "HV Novitas is de handbalvereniging van Hulst en de enige handbalclub in Zeeuws-Vlaanderen. Sinds 2012 bouwen we met veel enthousiasme aan jeugdhandbal, dameshandbal en recreatief sporten. Om onze vereniging draaiende te houden en verder te ontwikkelen, zijn we blij met bedrijven en ondernemers die ons ondersteunen. Iedere bijdrage helpt!",
+  whyTitle: "Waarom sponsor worden?",
+  benefits: [
+    "Laat jouw bedrijf zien aan leden, ouders, supporters en bezoekers.",
+    "Verbind je naam aan sport en verenigingsleven in Zeeuws-Vlaanderen.",
+    "Draag bij aan de ontwikkeling van jeugd en volwassenen.",
+    "Word onderdeel van het netwerk van sponsoren van HV Novitas."
+  ],
+  howTitle: "Hoe kun je ons steunen?",
+  howText: "Denk aan een bedrijfslogo op onze website, extra aandacht als Sponsor van de week, kledingsponsoring, social media of ondersteuning van evenementen en activiteiten. Ook andere ideeën en bijdragen zijn welkom. We denken graag met je mee.",
+  contactTitle: "Interesse om sponsor te worden?",
+  contactText: "Neem vrijblijvend contact op via info@hvnovitas.nl.",
+  closing: "Samen maken we HV Novitas sterker!"
+};
 let sponsorCache = {};
 let eventCache = {};
 let editingSponsorId = null;
@@ -25,6 +41,61 @@ byId("logoutButton").addEventListener("click", async () => {
   } catch (error) {
     console.error(error);
     alert("Uitloggen is niet gelukt.");
+  }
+});
+
+function fillPageCopy(data = DEFAULT_PAGE_COPY) {
+  const copy = { ...DEFAULT_PAGE_COPY, ...(data || {}) };
+  byId("pageCopyTitle").value = copy.title || "";
+  byId("pageCopyIntro").value = copy.intro || "";
+  byId("pageCopyWhyTitle").value = copy.whyTitle || "";
+  byId("pageCopyHowTitle").value = copy.howTitle || "";
+  byId("pageCopyBenefits").value = (Array.isArray(copy.benefits) ? copy.benefits : DEFAULT_PAGE_COPY.benefits).join("\\n");
+  byId("pageCopyHowText").value = copy.howText || "";
+  byId("pageCopyContactTitle").value = copy.contactTitle || "";
+  byId("pageCopyContactText").value = copy.contactText || "";
+  byId("pageCopyClosing").value = copy.closing || "";
+}
+
+onValue(ref(db, "sponsors/_pageContent"), snapshot => {
+  fillPageCopy(snapshot.val() || DEFAULT_PAGE_COPY);
+}, error => {
+  console.error("Sponsortekst laden mislukt:", error);
+  fillPageCopy(DEFAULT_PAGE_COPY);
+});
+
+byId("savePageCopy").addEventListener("click", async () => {
+  const button = byId("savePageCopy");
+  const benefits = byId("pageCopyBenefits").value
+    .split("\\n")
+    .map(item => item.trim())
+    .filter(Boolean);
+  const payload = {
+    title: byId("pageCopyTitle").value.trim(),
+    intro: byId("pageCopyIntro").value.trim(),
+    whyTitle: byId("pageCopyWhyTitle").value.trim(),
+    benefits,
+    howTitle: byId("pageCopyHowTitle").value.trim(),
+    howText: byId("pageCopyHowText").value.trim(),
+    contactTitle: byId("pageCopyContactTitle").value.trim(),
+    contactText: byId("pageCopyContactText").value.trim(),
+    closing: byId("pageCopyClosing").value.trim(),
+    updatedAt: Date.now()
+  };
+  if (!payload.title || !payload.intro) {
+    setStatus("pageCopyStatus", "Vul minimaal een titel en introductie in.", "error");
+    return;
+  }
+  button.disabled = true;
+  setStatus("pageCopyStatus", "Sponsortekst wordt opgeslagen…");
+  try {
+    await set(ref(db, "sponsors/_pageContent"), payload);
+    setStatus("pageCopyStatus", "Sponsortekst opgeslagen. De openbare pagina wordt automatisch bijgewerkt.", "success");
+  } catch (error) {
+    console.error(error);
+    setStatus("pageCopyStatus", error.message || "Sponsortekst opslaan is mislukt.", "error");
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -148,7 +219,7 @@ byId("saveSponsor").addEventListener("click", async () => {
 
 function renderSponsors(data) {
   sponsorCache = data || {};
-  const items = Object.entries(sponsorCache).filter(([id]) => id !== "_events");
+  const items = Object.entries(sponsorCache).filter(([id]) => id !== "_events" && id !== "_pageContent");
   if (!items.length) {
     sponsorList.innerHTML = '<p class="loading">Er zijn nog geen sponsoren toegevoegd.</p>';
     return;
