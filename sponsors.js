@@ -148,7 +148,7 @@ byId("saveSponsor").addEventListener("click", async () => {
 
 function renderSponsors(data) {
   sponsorCache = data || {};
-  const items = Object.entries(sponsorCache);
+  const items = Object.entries(sponsorCache).filter(([id]) => id !== "_events");
   if (!items.length) {
     sponsorList.innerHTML = '<p class="loading">Er zijn nog geen sponsoren toegevoegd.</p>';
     return;
