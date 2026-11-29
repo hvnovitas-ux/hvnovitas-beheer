@@ -1,447 +1,339 @@
-/* =====================================================
-   HV NOVITAS SPONSOR SLIDER
-===================================================== */
+import { db, auth } from "./firebase.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { ref, push, update, remove, onValue } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
 
-import { db } from "./firebase.js";
+const byId = id => document.getElementById(id);
+const sponsorList = byId("sponsorList");
+const eventList = byId("eventList");
+let sponsorCache = {};
+let eventCache = {};
+let editingSponsorId = null;
+let editingEventId = null;
 
-import {
-    ref,
-    get
-} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
+onAuthStateChanged(auth, user => {
+  if (!user) {
+    window.location.href = "login.html";
+    return;
+  }
+  byId("userInfo").textContent = user.displayName || user.email || "Beheerder";
+});
 
+byId("logoutButton").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    window.location.href = "login.html";
+  } catch (error) {
+    console.error(error);
+    alert("Uitloggen is niet gelukt.");
+  }
+});
 
-console.log("🤝 Sponsor slider geladen");
-
-
-// =====================================================
-// ELEMENT
-// =====================================================
-
-const track =
-    document.getElementById("sponsorTrack");
-
-
-// =====================================================
-// CONTROLEREN
-// =====================================================
-
-if (!track) {
-
-    console.error(
-        "❌ sponsorTrack niet gevonden in HTML"
-    );
-
+function escapeHtml(value = "") {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
+function normalizeUrl(value = "") {
+  const url = String(value || "").trim();
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  if (/^www\./i.test(url)) return "https://" + url;
+  if (url.includes(".") && !/\s/.test(url)) return "https://" + url;
+  return "";
+}
 
-// =====================================================
-// SLIDER VARS
-// =====================================================
+function setStatus(id, message, type = "") {
+  const element = byId(id);
+  element.textContent = message;
+  element.className = "status" + (type ? " " + type : "");
+}
 
-let position = 0;
+async function uploadImage(file) {
+  if (!file) return "";
+  if (!file.type.startsWith("image/")) throw new Error("Kies een afbeeldingsbestand.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("De afbeelding is groter dan 10 MB. Verklein het bestand eerst.");
+  const form = new FormData();
+  form.append("file", file);
+  form.append("upload_preset", "hvnovitas_upload");
+  const response = await fetch("https://api.cloudinary.com/v1_1/hwxe3jzg/image/upload", { method: "POST", body: form });
+  const data = await response.json();
+  if (!response.ok || !data.secure_url) throw new Error(data?.error?.message || "De afbeelding kon niet worden geüpload.");
+  return data.secure_url;
+}
 
-const speed = 0.5;
+function clearSponsorForm() {
+  editingSponsorId = null;
+  byId("sponsorName").value = "";
+  byId("sponsorWebsite").value = "";
+  byId("sponsorLocation").value = "";
+  byId("sponsorDescription").value = "";
+  byId("sponsorImage").value = "";
+  byId("sponsorActive").checked = true;
+  byId("sponsorFormTitle").textContent = "Sponsor toevoegen";
+  byId("saveSponsor").textContent = "Sponsor opslaan";
+  byId("cancelSponsorEdit").hidden = true;
+  byId("sponsorImageHelp").textContent = "Kies een afbeelding. Gebruik bij voorkeur een scherp logo met een transparante of witte achtergrond.";
+  setStatus("sponsorStatus", "");
+}
 
-let animationId = null;
+function editSponsor(id) {
+  const sponsor = sponsorCache[id];
+  if (!sponsor) return;
+  editingSponsorId = id;
+  byId("sponsorName").value = sponsor.name || sponsor.sponsorName || sponsor.sponsorNaam || "";
+  byId("sponsorWebsite").value = sponsor.website || sponsor.url || "";
+  byId("sponsorLocation").value = sponsor.location || sponsor.plaats || "";
+  byId("sponsorDescription").value = sponsor.description || sponsor.omschrijving || "";
+  byId("sponsorImage").value = "";
+  byId("sponsorActive").checked = sponsor.active !== false;
+  byId("sponsorFormTitle").textContent = "Sponsor wijzigen";
+  byId("saveSponsor").textContent = "Wijzigingen opslaan";
+  byId("cancelSponsorEdit").hidden = false;
+  byId("sponsorImageHelp").textContent = "Geen nieuw logo kiezen? Dan blijft het huidige logo behouden.";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
+byId("cancelSponsorEdit").addEventListener("click", clearSponsorForm);
 
-// =====================================================
-// SPONSORS LADEN
-// =====================================================
+byId("saveSponsor").addEventListener("click", async () => {
+  const button = byId("saveSponsor");
+  const name = byId("sponsorName").value.trim();
+  if (!name) {
+    setStatus("sponsorStatus", "Vul eerst een bedrijfsnaam in.", "error");
+    byId("sponsorName").focus();
+    return;
+  }
 
-async function loadSponsors() {
+  button.disabled = true;
+  setStatus("sponsorStatus", "Sponsor wordt opgeslagen…");
+  try {
+    const current = editingSponsorId ? (sponsorCache[editingSponsorId] || {}) : {};
+    const file = byId("sponsorImage").files[0];
+    let imageUrl = current.imageUrl || current.image || "";
+    if (file) {
+      setStatus("sponsorStatus", "Logo uploaden…");
+      imageUrl = await uploadImage(file);
+    }
+    if (!imageUrl) throw new Error("Kies eerst een sponsorlogo.");
 
+    const payload = {
+      name,
+      website: normalizeUrl(byId("sponsorWebsite").value),
+      location: byId("sponsorLocation").value.trim(),
+      description: byId("sponsorDescription").value.trim(),
+      imageUrl,
+      active: byId("sponsorActive").checked,
+      created: current.created || Date.now(),
+      updated: Date.now()
+    };
+
+    if (editingSponsorId) {
+      await update(ref(db, "sponsors/" + editingSponsorId), payload);
+    } else {
+      await push(ref(db, "sponsors"), payload);
+    }
+    clearSponsorForm();
+    setStatus("sponsorStatus", "Sponsor opgeslagen. De website wordt automatisch bijgewerkt.", "success");
+  } catch (error) {
+    console.error(error);
+    setStatus("sponsorStatus", error.message || "Sponsor opslaan is mislukt.", "error");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function renderSponsors(data) {
+  sponsorCache = data || {};
+  const items = Object.entries(sponsorCache);
+  if (!items.length) {
+    sponsorList.innerHTML = '<p class="loading">Er zijn nog geen sponsoren toegevoegd.</p>';
+    return;
+  }
+  sponsorList.innerHTML = items.map(([id, sponsor]) => {
+    const name = sponsor.name || sponsor.sponsorName || sponsor.sponsorNaam || "Sponsor";
+    const imageUrl = sponsor.imageUrl || sponsor.image || "";
+    const active = sponsor.active !== false;
+    const website = normalizeUrl(sponsor.website || sponsor.url || "");
+    return '<article class="record">' +
+      '<div class="record-image">' + (imageUrl ? '<img src="' + escapeHtml(imageUrl) + '" alt="' + escapeHtml(name) + '" loading="lazy">' : '') + '</div>' +
+      '<div class="record-body"><h3>' + escapeHtml(name) + '<span class="pill' + (active ? '' : ' off') + '">' + (active ? 'Actief' : 'Verborgen') + '</span></h3>' +
+      (sponsor.description ? '<p>' + escapeHtml(sponsor.description) + '</p>' : '') +
+      '<p class="record-meta">' + escapeHtml(sponsor.location || sponsor.plaats || "Geen plaats ingevuld") + (website ? ' · ' + escapeHtml(website) : '') + '</p></div>' +
+      '<div class="record-actions"><button type="button" data-action="edit" data-id="' + escapeHtml(id) + '">Wijzigen</button>' +
+      '<button type="button" class="button-toggle" data-action="toggle" data-id="' + escapeHtml(id) + '">' + (active ? 'Verbergen' : 'Activeren') + '</button>' +
+      '<button type="button" class="button-danger" data-action="delete" data-id="' + escapeHtml(id) + '">Verwijderen</button></div>' +
+      '</article>';
+  }).join("");
+}
+
+sponsorList.addEventListener("click", async event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const id = button.dataset.id;
+  const action = button.dataset.action;
+  const sponsor = sponsorCache[id];
+  if (!sponsor) return;
+  if (action === "edit") {
+    editSponsor(id);
+    return;
+  }
+  if (action === "toggle") {
     try {
-
-        console.log(
-            "🔄 Sponsors laden..."
-        );
-
-
-        const snapshot =
-            await get(
-                ref(db, "sponsors")
-            );
-
-
-        const data =
-            snapshot.val() || {};
-
-
-        // =================================================
-        // FIREBASE DATA OMZETTEN
-        // =================================================
-
-        const list =
-            Object.entries(data)
-
-                .map(([id, sponsor]) => ({
-
-                    id: id,
-
-                    name:
-                        sponsor.name ||
-                        sponsor.sponsorName ||
-                        sponsor.sponsorNaam ||
-                        "",
-
-                    imageUrl:
-                        sponsor.imageUrl ||
-                        sponsor.image ||
-                        "",
-
-                    website:
-                        sponsor.website ||
-                        sponsor.url ||
-                        "",
-
-                    active:
-                        sponsor.active !== false
-
-                }))
-
-
-                // Alleen actieve sponsors
-                .filter(
-                    sponsor =>
-                        sponsor.active
-                )
-
-
-                // Alleen sponsors met logo
-                .filter(
-                    sponsor =>
-                        sponsor.imageUrl
-                );
-
-
-        console.log(
-            `✅ ${list.length} sponsors gevonden`
-        );
-
-
-        // =================================================
-        // GEEN SPONSORS
-        // =================================================
-
-        if (list.length === 0) {
-
-            track.innerHTML =
-                "<p>Geen sponsors</p>";
-
-            return;
-
-        }
-
-
-        // =================================================
-        // DUBBEL VOOR ONEINDIGE SLIDER
-        // =================================================
-
-        const items =
-            [
-                ...list,
-                ...list
-            ];
-
-
-        // =================================================
-        // HTML MAKEN
-        // =================================================
-
-        track.innerHTML =
-            items
-                .map(
-                    sponsor =>
-                        createSponsorHTML(
-                            sponsor
-                        )
-                )
-                .join("");
-
-
-        // =================================================
-        // SLIDER STARTEN
-        // =================================================
-
-        requestAnimationFrame(() => {
-
-            startSlider();
-
-        });
-
-
+      await update(ref(db, "sponsors/" + id), { active: sponsor.active === false, updated: Date.now() });
     } catch (error) {
-
-        console.error(
-            "❌ Fout bij laden sponsors:",
-            error
-        );
-
-
-        track.innerHTML =
-            "<p>Sponsors konden niet worden geladen.</p>";
-
+      console.error(error);
+      alert("De status kon niet worden aangepast.");
     }
+    return;
+  }
+  if (action === "delete" && confirm("Deze sponsor definitief verwijderen?")) {
+    try {
+      await remove(ref(db, "sponsors/" + id));
+      if (editingSponsorId === id) clearSponsorForm();
+    } catch (error) {
+      console.error(error);
+      alert("De sponsor kon niet worden verwijderd.");
+    }
+  }
+});
 
+function clearEventForm() {
+  editingEventId = null;
+  byId("eventTitle").value = "";
+  byId("eventDate").value = "";
+  byId("eventDescription").value = "";
+  byId("eventImage").value = "";
+  byId("eventActive").checked = true;
+  byId("eventFormTitle").textContent = "Sponsoren van een evenement toevoegen";
+  byId("saveEvent").textContent = "Evenement opslaan";
+  byId("cancelEventEdit").hidden = true;
+  byId("eventImageHelp").textContent = "Upload een foto, collage of overzicht met de sponsoren van dit evenement.";
+  setStatus("eventStatus", "");
 }
 
-
-// =====================================================
-// SPONSOR HTML
-// =====================================================
-
-function createSponsorHTML(sponsor) {
-
-    const imageUrl =
-        escapeAttribute(
-            sponsor.imageUrl
-        );
-
-
-    const name =
-        escapeHtml(
-            sponsor.name ||
-            "HV Novitas sponsor"
-        );
-
-
-    const website =
-        normalizeUrl(
-            sponsor.website
-        );
-
-
-    // =================================================
-    // SPONSOR MET WEBSITE
-    // =================================================
-
-    if (website) {
-
-        return `
-
-            <div class="sponsor">
-
-                <a
-                    href="${escapeAttribute(website)}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="${name}"
-                >
-
-                    <img
-                        src="${imageUrl}"
-                        alt="${name}"
-                    >
-
-                </a>
-
-            </div>
-
-        `;
-
-    }
-
-
-    // =================================================
-    // SPONSOR ZONDER WEBSITE
-    // =================================================
-
-    return `
-
-        <div class="sponsor no-link">
-
-            <img
-                src="${imageUrl}"
-                alt="${name}"
-                title="${name}"
-            >
-
-        </div>
-
-    `;
-
+function editEvent(id) {
+  const item = eventCache[id];
+  if (!item) return;
+  editingEventId = id;
+  byId("eventTitle").value = item.title || "";
+  byId("eventDate").value = item.date || "";
+  byId("eventDescription").value = item.description || "";
+  byId("eventImage").value = "";
+  byId("eventActive").checked = item.active !== false;
+  byId("eventFormTitle").textContent = "Evenement wijzigen";
+  byId("saveEvent").textContent = "Wijzigingen opslaan";
+  byId("cancelEventEdit").hidden = false;
+  byId("eventImageHelp").textContent = "Geen nieuwe foto kiezen? Dan blijft de huidige afbeelding behouden.";
+  window.scrollTo({ top: byId("eventFormTitle").getBoundingClientRect().top + window.scrollY - 100, behavior: "smooth" });
 }
 
+byId("cancelEventEdit").addEventListener("click", clearEventForm);
 
-// =====================================================
-// SLIDER ANIMATIE
-// =====================================================
-
-function startSlider() {
-
-    cancelAnimationFrame(
-        animationId
-    );
-
-
-    position = 0;
-
-
-    const halfWidth =
-        track.scrollWidth / 2;
-
-
-    function animate() {
-
-        position -= speed;
-
-
-        track.style.transform =
-            `translateX(${position}px)`;
-
-
-        if (
-            Math.abs(position) >=
-            halfWidth
-        ) {
-
-            position = 0;
-
-        }
-
-
-        animationId =
-            requestAnimationFrame(
-                animate
-            );
-
+byId("saveEvent").addEventListener("click", async () => {
+  const button = byId("saveEvent");
+  const title = byId("eventTitle").value.trim();
+  if (!title) {
+    setStatus("eventStatus", "Vul eerst de naam van het evenement in.", "error");
+    byId("eventTitle").focus();
+    return;
+  }
+  button.disabled = true;
+  setStatus("eventStatus", "Evenement wordt opgeslagen…");
+  try {
+    const current = editingEventId ? (eventCache[editingEventId] || {}) : {};
+    const file = byId("eventImage").files[0];
+    let imageUrl = current.imageUrl || "";
+    if (file) {
+      setStatus("eventStatus", "Foto uploaden…");
+      imageUrl = await uploadImage(file);
     }
+    if (!imageUrl) throw new Error("Kies eerst een foto of sponsoroverzicht.");
+    const payload = {
+      title,
+      date: byId("eventDate").value,
+      description: byId("eventDescription").value.trim(),
+      imageUrl,
+      active: byId("eventActive").checked,
+      created: current.created || Date.now(),
+      updated: Date.now()
+    };
+    if (editingEventId) {
+      await update(ref(db, "sponsorEvents/" + editingEventId), payload);
+    } else {
+      await push(ref(db, "sponsorEvents"), payload);
+    }
+    clearEventForm();
+    setStatus("eventStatus", "Evenement opgeslagen. Het staat nu op de sponsorpagina.", "success");
+  } catch (error) {
+    console.error(error);
+    setStatus("eventStatus", error.message || "Evenement opslaan is mislukt.", "error");
+  } finally {
+    button.disabled = false;
+  }
+});
 
-
-    animate();
-
+function renderEvents(data) {
+  eventCache = data || {};
+  const items = Object.entries(eventCache).sort((a, b) => String(b[1]?.date || "").localeCompare(String(a[1]?.date || "")));
+  if (!items.length) {
+    eventList.innerHTML = '<p class="loading">Er zijn nog geen sponsorevenementen toegevoegd.</p>';
+    return;
+  }
+  eventList.innerHTML = items.map(([id, item]) => {
+    const active = item.active !== false;
+    const date = item.date || "Geen datum";
+    return '<article class="record">' +
+      '<div class="record-image">' + (item.imageUrl ? '<img src="' + escapeHtml(item.imageUrl) + '" alt="' + escapeHtml(item.title || "Evenement") + '" loading="lazy">' : '') + '</div>' +
+      '<div class="record-body"><h3>' + escapeHtml(item.title || "Evenement") + '<span class="pill' + (active ? '' : ' off') + '">' + (active ? 'Zichtbaar' : 'Verborgen') + '</span></h3>' +
+      (item.description ? '<p>' + escapeHtml(item.description) + '</p>' : '') +
+      '<p class="record-meta">' + escapeHtml(date) + '</p></div>' +
+      '<div class="record-actions"><button type="button" data-action="edit" data-id="' + escapeHtml(id) + '">Wijzigen</button>' +
+      '<button type="button" class="button-toggle" data-action="toggle" data-id="' + escapeHtml(id) + '">' + (active ? 'Verbergen' : 'Tonen') + '</button>' +
+      '<button type="button" class="button-danger" data-action="delete" data-id="' + escapeHtml(id) + '">Verwijderen</button></div>' +
+      '</article>';
+  }).join("");
 }
 
-
-// =====================================================
-// URL NORMALISEREN
-// =====================================================
-
-function normalizeUrl(url) {
-
-    if (!url) {
-
-        return "";
-
+eventList.addEventListener("click", async event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const id = button.dataset.id;
+  const action = button.dataset.action;
+  const item = eventCache[id];
+  if (!item) return;
+  if (action === "edit") {
+    editEvent(id);
+    return;
+  }
+  if (action === "toggle") {
+    try {
+      await update(ref(db, "sponsorEvents/" + id), { active: item.active === false, updated: Date.now() });
+    } catch (error) {
+      console.error(error);
+      alert("De zichtbaarheid kon niet worden aangepast.");
     }
-
-
-    url =
-        String(url).trim();
-
-
-    if (!url) {
-
-        return "";
-
+    return;
+  }
+  if (action === "delete" && confirm("Dit evenement definitief verwijderen?")) {
+    try {
+      await remove(ref(db, "sponsorEvents/" + id));
+      if (editingEventId === id) clearEventForm();
+    } catch (error) {
+      console.error(error);
+      alert("Het evenement kon niet worden verwijderd.");
     }
+  }
+});
 
-
-    // ---------------------------------------------
-    // HTTPS / HTTP
-    // ---------------------------------------------
-
-    if (
-        url.startsWith("https://") ||
-        url.startsWith("http://")
-    ) {
-
-        return url;
-
-    }
-
-
-    // ---------------------------------------------
-    // WWW
-    // ---------------------------------------------
-
-    if (
-        url.startsWith("www.")
-    ) {
-
-        return (
-            "https://" +
-            url
-        );
-
-    }
-
-
-    // ---------------------------------------------
-    // NORMALE DOMEINNAAM
-    // ---------------------------------------------
-
-    if (
-        url.includes(".") &&
-        !url.includes(" ")
-    ) {
-
-        return (
-            "https://" +
-            url
-        );
-
-    }
-
-
-    return "";
-
-}
-
-
-// =====================================================
-// HTML VEILIG MAKEN
-// =====================================================
-
-function escapeHtml(value) {
-
-    return String(value)
-
-        .replace(
-            /&/g,
-            "&amp;"
-        )
-
-        .replace(
-            /</g,
-            "&lt;"
-        )
-
-        .replace(
-            />/g,
-            "&gt;"
-        )
-
-        .replace(
-            /"/g,
-            "&quot;"
-        )
-
-        .replace(
-            /'/g,
-            "&#039;"
-        );
-
-}
-
-
-// =====================================================
-// ATTRIBUTE VEILIG MAKEN
-// =====================================================
-
-function escapeAttribute(value) {
-
-    return escapeHtml(value);
-
-}
-
-
-// =====================================================
-// START
-// =====================================================
-
-window.addEventListener(
-    "DOMContentLoaded",
-    loadSponsors
-);
+onValue(ref(db, "sponsors"), snapshot => renderSponsors(snapshot.val() || {}), error => {
+  console.error(error);
+  sponsorList.innerHTML = '<p class="loading">Sponsoren konden niet worden geladen.</p>';
+});
+onValue(ref(db, "sponsorEvents"), snapshot => renderEvents(snapshot.val() || {}), error => {
+  console.error(error);
+  eventList.innerHTML = '<p class="loading">Evenementen konden niet worden geladen.</p>';
+});
