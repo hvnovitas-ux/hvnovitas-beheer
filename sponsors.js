@@ -262,9 +262,9 @@ byId("saveEvent").addEventListener("click", async () => {
       updated: Date.now()
     };
     if (editingEventId) {
-      await update(ref(db, "sponsorEvents/" + editingEventId), payload);
+      await update(ref(db, "sponsors/_events/" + editingEventId), payload);
     } else {
-      await push(ref(db, "sponsorEvents"), payload);
+      await push(ref(db, "sponsors/_events"), payload);
     }
     clearEventForm();
     setStatus("eventStatus", "Evenement opgeslagen. Het staat nu op de sponsorpagina.", "success");
@@ -311,7 +311,7 @@ eventList.addEventListener("click", async event => {
   }
   if (action === "toggle") {
     try {
-      await update(ref(db, "sponsorEvents/" + id), { active: item.active === false, updated: Date.now() });
+      await update(ref(db, "sponsors/_events/" + id), { active: item.active === false, updated: Date.now() });
     } catch (error) {
       console.error(error);
       alert("De zichtbaarheid kon niet worden aangepast.");
@@ -320,7 +320,7 @@ eventList.addEventListener("click", async event => {
   }
   if (action === "delete" && confirm("Dit evenement definitief verwijderen?")) {
     try {
-      await remove(ref(db, "sponsorEvents/" + id));
+      await remove(ref(db, "sponsors/_events/" + id));
       if (editingEventId === id) clearEventForm();
     } catch (error) {
       console.error(error);
@@ -333,7 +333,7 @@ onValue(ref(db, "sponsors"), snapshot => renderSponsors(snapshot.val() || {}), e
   console.error(error);
   sponsorList.innerHTML = '<p class="loading">Sponsoren konden niet worden geladen.</p>';
 });
-onValue(ref(db, "sponsorEvents"), snapshot => renderEvents(snapshot.val() || {}), error => {
+onValue(ref(db, "sponsors/_events"), snapshot => renderEvents(snapshot.val() || {}), error => {
   console.error(error);
   eventList.innerHTML = '<p class="loading">Evenementen konden niet worden geladen.</p>';
 });
