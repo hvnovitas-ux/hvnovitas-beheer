@@ -1,17 +1,69 @@
-<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Sponsors - HV Novitas</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f6f8;color:#222}.topbar{background:#ff6a00;color:#fff;padding:15px 20px;font-weight:bold;display:flex;justify-content:space-between;align-items:center;gap:15px}.title{font-size:20px}.page{max-width:900px;margin:30px auto;padding:0 20px}.card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 4px 16px rgba(0,0,0,.07);margin-bottom:18px}.grid{display:grid;gap:14px}.item{background:#fafafa;border:1px solid #e5e7eb;border-radius:10px;padding:14px}.item img{max-width:180px;max-height:120px;display:block;border-radius:8px;margin-bottom:10px}.row{display:flex;gap:10px;flex-wrap:wrap}.input,.item-input,input[type=text],input[type=date],input[type=url],input[type=file],textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.btn,button{border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:bold;background:#ff6a00;color:#fff}.btn-danger{background:#dc2626}.back{display:inline-block;margin-top:8px;text-decoration:none;color:#2563eb}.help{color:#6b7280;font-size:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.two{grid-template-columns:1fr}}
-</style></head><body><div class="topbar"><div class="title">🧡 HV NOVITAS CMS</div><div><span id="userInfo">Laden...</span> <button id="logoutButton" type="button">Uitloggen</button></div></div><main class="page"><div class="card"><h1>🤝 Sponsors</h1><input id="sponsorName" type="text" placeholder="Bedrijfsnaam"><br><br><input id="sponsorWebsite" type="url" placeholder="https://www.bedrijf.nl"><br><br><input id="sponsorImage" type="file" accept="image/*"><br><br><button id="saveSponsor">Sponsor toevoegen</button></div><div class="card"><h2>Sponsors</h2><div id="sponsorList" class="grid"></div></div><a class="back" href="dashboard.html">← Terug naar dashboard</a></main><script type="module">
-import { auth } from "./firebase.js";
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-const u=document.getElementById("userInfo");
-const l=document.getElementById("logoutButton");
-onAuthStateChanged(auth,user=>{if(!user){location.href="login.html";return;}u.textContent="👋 "+(user.displayName||user.email||"Admin");});
-l.addEventListener("click",async()=>{try{await signOut(auth);location.href="login.html";}catch(e){console.error(e);alert("Uitloggen is niet gelukt.");}});
-</script><script type="module">
-import { db } from "./firebase.js";
-import { ref,push,onValue,remove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
-const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");
-function normalizeUrl(url){url=String(url||"").trim();if(!url)return"";if(url.startsWith("https://")||url.startsWith("http://"))return url;if(url.startsWith("www."))return"https://"+url;if(url.includes(".")&&!url.includes(" "))return"https://"+url;return"";}
-document.getElementById("saveSponsor").addEventListener("click",async()=>{try{const name=document.getElementById("sponsorName").value.trim();const website=normalizeUrl(document.getElementById("sponsorWebsite").value);const file=document.getElementById("sponsorImage").files[0];if(!file){alert("Kies eerst een sponsorlogo.");return;}const form=new FormData();form.append("file",file);form.append("upload_preset","hvnovitas_upload");const res=await fetch("https://api.cloudinary.com/v1_1/hwxe3jzg/image/upload",{method:"POST",body:form});if(!res.ok)throw new Error("Cloudinary upload mislukt");const data=await res.json();const imageUrl=data.secure_url||"";if(!imageUrl)throw new Error("Geen afbeelding ontvangen");await push(ref(db,"sponsors"),{name,imageUrl,website,created:Date.now(),active:true});document.getElementById("sponsorName").value="";document.getElementById("sponsorWebsite").value="";document.getElementById("sponsorImage").value="";alert("Sponsor succesvol toegevoegd.");}catch(e){console.error(e);alert("Sponsor kon niet worden opgeslagen.");}});
-onValue(ref(db,"sponsors"),snap=>{const d=snap.val()||{};document.getElementById("sponsorList").innerHTML=Object.entries(d).map(([id,v])=>{const website=normalizeUrl(v.website||"");return `<div class="item">${v.imageUrl?`<img src="${esc(v.imageUrl)}" alt="${esc(v.name||"Sponsor")}">`:""}<strong>${esc(v.name||"Sponsor")}</strong><div class="help">${website?`<a href="${esc(website)}" target="_blank" rel="noopener noreferrer">${esc(website)}</a>`:"Geen website ingesteld"}</div><br><button class="btn-danger" data-id="${esc(id)}">🗑 Verwijderen</button></div>`}).join("")||"<p>Geen sponsors toegevoegd.</p>";document.querySelectorAll("#sponsorList [data-id]").forEach(b=>b.addEventListener("click",()=>remove(ref(db,"sponsors/"+b.dataset.id))));});
-</script></body></html>
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sponsors beheren - HV Novitas CMS</title>
+  <link rel="stylesheet" href="sponsors.css?v=20261130-1">
+  <script type="module" src="sponsors.js?v=20261130-1"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title">HV NOVITAS CMS <span>· SPONSORBEHEER</span></div>
+    <div class="userbox"><span id="userInfo">Laden...</span><button class="logout" id="logoutButton" type="button">Uitloggen</button></div>
+  </header>
+
+  <main class="page">
+    <a class="back" href="dashboard.html">← Terug naar dashboard</a>
+    <header class="page-heading">
+      <p class="eyebrow">WEBSITE-INHOUD</p>
+      <h1>Sponsors en sponsorpagina</h1>
+      <p>Beheer bedrijfslogo's, sponsorinformatie en foto's van evenementen die dankzij sponsoren mogelijk zijn gemaakt.</p>
+    </header>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">BEDRIJFSPROFIEL</p><h2 id="sponsorFormTitle">Sponsor toevoegen</h2></div>
+        <span class="panel-icon">01</span>
+      </div>
+      <div class="form-grid">
+        <label>Bedrijfsnaam<input id="sponsorName" type="text" maxlength="120" placeholder="Naam van het bedrijf" required></label>
+        <label>Website<input id="sponsorWebsite" type="text" maxlength="240" placeholder="https://www.bedrijf.nl"></label>
+        <label>Vestigingsplaats<input id="sponsorLocation" type="text" maxlength="100" placeholder="Bijvoorbeeld Hulst"></label>
+        <label class="full">Korte introductie<textarea id="sponsorDescription" rows="4" maxlength="650" placeholder="Wat doet het bedrijf? Wat mogen bezoekers over de sponsor weten?"></textarea><small>Maximaal 650 tekens. Deze tekst verschijnt op de sponsorpagina.</small></label>
+        <label class="full">Bedrijfslogo<input id="sponsorImage" type="file" accept="image/*"><small id="sponsorImageHelp">Kies een afbeelding. Gebruik bij voorkeur een scherp logo met een transparante of witte achtergrond.</small></label>
+      </div>
+      <label class="check-row"><input id="sponsorActive" type="checkbox" checked><span><strong>Actieve sponsor</strong><small>Alleen actieve sponsoren verschijnen op de website en doen mee aan Sponsor van de week.</small></span></label>
+      <div class="actions"><button id="saveSponsor" type="button">Sponsor opslaan</button><button id="cancelSponsorEdit" class="button-secondary" type="button" hidden>Wijzigen annuleren</button><span id="sponsorStatus" class="status" aria-live="polite"></span></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">OVERZICHT</p><h2>Alle sponsoren</h2><p class="panel-intro">De sponsor van de week wordt automatisch gekozen uit de actieve sponsoren. De bestaande homepagefunctie blijft behouden.</p></div>
+        <span class="panel-icon">02</span>
+      </div>
+      <div id="sponsorList" class="record-list"><p class="loading">Sponsoren laden…</p></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">EVENEMENTEN</p><h2 id="eventFormTitle">Sponsoren van een evenement toevoegen</h2><p class="panel-intro">Plaats bijvoorbeeld de bedankafbeelding van de Muziek Bingo met een korte toelichting. De foto verschijnt op de openbare sponsorpagina.</p></div>
+        <span class="panel-icon">03</span>
+      </div>
+      <div class="form-grid">
+        <label>Naam van het evenement<input id="eventTitle" type="text" maxlength="140" placeholder="Bijvoorbeeld Muziek Bingo 2026" required></label>
+        <label>Datum<input id="eventDate" type="date"></label>
+        <label class="full">Bedanktekst<textarea id="eventDescription" rows="3" maxlength="500" placeholder="Bedank de bedrijven die prijzen of een bijdrage beschikbaar stelden."></textarea><small>Maximaal 500 tekens.</small></label>
+        <label class="full">Foto of sponsoroverzicht<input id="eventImage" type="file" accept="image/*"><small id="eventImageHelp">Upload een foto, collage of overzicht met de sponsoren van dit evenement.</small></label>
+      </div>
+      <label class="check-row"><input id="eventActive" type="checkbox" checked><span><strong>Tonen op de website</strong><small>Vink uit om het evenement tijdelijk te verbergen zonder het te verwijderen.</small></span></label>
+      <div class="actions"><button id="saveEvent" type="button">Evenement opslaan</button><button id="cancelEventEdit" class="button-secondary" type="button" hidden>Wijzigen annuleren</button><span id="eventStatus" class="status" aria-live="polite"></span></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">ARCHIEF</p><h2>Evenementenoverzicht</h2></div><span class="panel-icon">04</span></div>
+      <div id="eventList" class="record-list"><p class="loading">Evenementen laden…</p></div>
+    </section>
+  </main>
+</body>
+</html>
