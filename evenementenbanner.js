@@ -101,7 +101,7 @@ async function loadExistingImages(){
   if(!response.ok)throw new Error("GitHub status "+response.status);
   const files=await response.json();
   select.replaceChildren(new Option("Kies een bestaande afbeelding…",""));
-  files.filter(f=>f.type==="file"&&/\\.(png|jpe?g|webp|gif|avif)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,"nl")).forEach(f=>{
+  files.filter(f=>f.type==="file"&&/\.(png|jpe?g|webp|gif|avif)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,"nl")).forEach(f=>{
    const option=new Option(f.name,IMAGE_BASE+encodeURIComponent(f.name)+"?v="+(f.sha||"").slice(0,8));select.add(option);
   });
  }catch(error){console.error(error);select.replaceChildren(new Option("Bestaande afbeeldingen niet beschikbaar",""));}
