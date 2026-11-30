@@ -5,7 +5,7 @@ const DEFAULT_BASE={active:true,title:"HV Novitas",eyebrow:"HANDBALVERENIGING",l
 onValue(ref(db,"evenementenbanner"),snap=>render(snap.val()||{}),err=>{console.error("Banner laden mislukt",err);root.hidden=true;});
 function active(item){if(!item||item.active===false||(!item.title&&!item.imageUrl))return false;const a=item.start?new Date(item.start).getTime():NaN,b=item.end?new Date(item.end).getTime():NaN;return Number.isFinite(a)&&Number.isFinite(b)&&Date.now()>=a&&Date.now()<=b;}
 function render(raw){
- let base={...DEFAULT_BASE,...(raw.base||{})};
+ let base=Object.prototype.hasOwnProperty.call(raw,"base")?(raw.base?{...DEFAULT_BASE,...raw.base}:null):{...DEFAULT_BASE};
  let periods=raw.periods||{},events=raw.events||{};
  // Legacy data remains readable until it is next saved from the redesigned CMS.
  if(!raw.periods&&!raw.events){events={};["event1","event2"].forEach((k,i)=>{if(active(raw[k]))events["legacy"+i]=raw[k];});if(!raw.base&&(raw.title||raw.imageUrl)&&active(raw))events.legacy0=raw;}
