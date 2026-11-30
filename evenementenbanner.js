@@ -20,11 +20,11 @@ function listen(){onValue(ref(db,PATH),snap=>{data=normalize(snap.val());ready=t
 function normalize(raw){
  if(!raw)return {base:{...DEFAULT_BASE},periods:{},events:{}};
  // Older CMS structure: base/event1/event2. Preserve those event banners during migration.
- if(raw.periods||raw.events)return {base:{...DEFAULT_BASE,...(raw.base||{})},periods:raw.periods||{},events:raw.events||{}};
+ if(raw.periods||raw.events)return {base:Object.prototype.hasOwnProperty.call(raw,"base")?(raw.base?{...DEFAULT_BASE,...raw.base}:null):{...DEFAULT_BASE},periods:raw.periods||{},events:raw.events||{}};
  const events={};
  ["event1","event2"].forEach((k,i)=>{if(raw[k]&&Object.keys(raw[k]).length)events["legacy"+(i+1)]={...raw[k],name:raw[k].title||"Bestaand evenement"};});
  if(raw.title||raw.imageUrl)events.legacy1={...raw,name:raw.title||"Bestaand evenement"};
- return {base:{...DEFAULT_BASE,...(raw.base||{})},periods:{},events};
+ return {base:Object.prototype.hasOwnProperty.call(raw,"base")?(raw.base?{...DEFAULT_BASE,...raw.base}:null):{...DEFAULT_BASE},periods:{},events};
 }
 function slotData(){if(selected.type==="base")return data.base||{};if(selected.type==="period")return data.periods[selected.id]||{};return data.events[selected.id]||{};}
 function slotLabel(type,id){if(type==="base")return "Basisbanner";if(type==="period")return PERIOD_LABELS[PERIODS.indexOf(id)]||"Periodebanner";return data.events[id]?.name||data.events[id]?.title||"Nieuw evenement";}
