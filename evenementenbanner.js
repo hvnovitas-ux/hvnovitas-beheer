@@ -58,7 +58,7 @@ function loadForm(){
  $("start").value=toLocal(item.start);$("end").value=toLocal(item.end);$("status").textContent=statusFor(item,selected.type);
  $("start").closest(".field").classList.toggle("hidden",selected.type==="base");
  $("end").closest(".field").classList.toggle("hidden",selected.type==="base");
- $("imageFile").value="";
+ $("imageFile").value="";$("existingImage").value="";
  $("deleteBanner").disabled=selected.type==="base"&&!Object.keys(data.base||{}).length;
 }
 function toLocal(v){if(!v)return "";const d=new Date(v);if(Number.isNaN(d.getTime()))return "";const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());}
@@ -94,6 +94,23 @@ $("deleteBanner").addEventListener("click",async()=>{
  try{await set(ref(db,PATH),data);if(selected.type==="base")selected={type:"base",id:"base"};else selected={type:"base",id:"base"};renderSlots();loadForm();$("previewFrame").src="evenementenbanner-widget.html?v="+Date.now();notify("Banner verwijderd.",false);}
  catch(err){notify("Verwijderen mislukt: "+err.message,true);}
 });
+async function loadExistingImages(){
+ const select=$("existingImage");
+ try{
+  const response=await fetch(IMAGE_API,{headers:{Accept:"application/vnd.github+json"}});
+  if(!response.ok)throw new Error("GitHub status "+response.status);
+  const files=await response.json();
+  select.replaceChildren(new Option("Kies een bestaande afbeelding…",""));
+  files.filter(f=>f.type==="file"&&/\\.(png|jpe?g|webp|gif|avif)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,"nl")).forEach(f=>{
+   const option=new Option(f.name,IMAGE_BASE+encodeURIComponent(f.name)+"?v="+(f.sha||"").slice(0,8));select.add(option);
+  });
+ }catch(error){console.error(error);select.replaceChildren(new Option("Bestaande afbeeldingen niet beschikbaar",""));}
+}
+$("existingImage").addEventListener("change",()=>{
+ const url=$("existingImage").value;if(!url)return;
+ $("imageUrl").value=url;$("imageSelected").textContent="Gekozen: "+$("existingImage").selectedOptions[0].textContent;
+});
+loadExistingImages();
 $("imageFile").addEventListener("change",async()=>{
  const file=$("imageFile").files?.[0];if(!file)return;
  if(file.size>8*1024*1024){notify("Deze afbeelding is groter dan 8 MB.",true);$("imageFile").value="";return;}
