@@ -22,7 +22,7 @@ html,body,#eventRoot,.event-banner,.event-banner-image{min-height:0}
   display:block !important;
   width:100% !important;
   height:100% !important;
-  object-fit:fill !important;
+  object-fit:contain !important;
   object-position:center !important;
   background:#101010 !important;
 }
