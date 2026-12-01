@@ -292,3 +292,119 @@ html,body{
   .video-week-description{font-size:12px;line-height:1.22;max-height:43px}
   .video-week-button{font-size:12px;padding:7px 10px}
 }
+
+
+/* December 2026: editorial two-column layout — copy left, video right. */
+.video-week-content{
+  display:grid!important;
+  grid-template-columns:minmax(230px,.78fr) minmax(0,1.22fr);
+  grid-template-rows:minmax(0,1fr);
+  align-items:center;
+  gap:clamp(16px,2.2vw,28px);
+  padding:16px clamp(16px,2.2vw,28px) 18px;
+  overflow:hidden;
+}
+.video-week-meta{
+  grid-column:1;
+  grid-row:1;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  max-height:100%;
+  padding:8px 0;
+  overflow:hidden;
+  text-align:left;
+}
+.video-week-name{
+  width:100%;
+  max-height:none;
+  margin:0;
+  overflow:hidden;
+  color:#fff;
+  font-size:clamp(19px,1.65vw,25px);
+  font-weight:900;
+  line-height:1.13;
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-line-clamp:4;
+  -webkit-box-orient:vertical;
+}
+.video-week-description{
+  width:100%;
+  max-height:112px;
+  margin-top:12px;
+  overflow:hidden;
+  color:rgba(255,255,255,.86);
+  font-size:clamp(13px,1.05vw,15px);
+  line-height:1.42;
+  display:-webkit-box;
+  -webkit-line-clamp:5;
+  -webkit-box-orient:vertical;
+}
+.video-week-button{
+  align-self:flex-start;
+  margin-top:15px;
+  padding:10px 15px;
+  font-size:13px;
+}
+.video-week-player{
+  grid-column:2;
+  grid-row:1;
+  justify-self:stretch;
+  align-self:center;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  margin:0;
+  aspect-ratio:16/9;
+}
+.video-week-player iframe{
+  display:block;
+  width:100%;
+  height:100%;
+}
+@media(max-width:760px){
+  .video-week-content{
+    display:flex!important;
+    flex-direction:column;
+    justify-content:flex-start;
+    align-items:stretch;
+    gap:10px;
+    padding:10px 12px 12px;
+    overflow:auto;
+  }
+  .video-week-player{
+    order:1;
+    flex:0 0 auto;
+    width:min(100%,520px);
+    max-width:100%;
+    margin:0 auto;
+  }
+  .video-week-meta{
+    order:2;
+    flex:0 0 auto;
+    width:100%;
+    max-height:none;
+    padding:0 2px 6px;
+  }
+  .video-week-name{
+    font-size:18px;
+    line-height:1.15;
+    -webkit-line-clamp:3;
+  }
+  .video-week-description{
+    max-height:54px;
+    margin-top:5px;
+    font-size:12px;
+    line-height:1.35;
+    -webkit-line-clamp:3;
+  }
+  .video-week-button{
+    margin-top:7px;
+    padding:8px 12px;
+  }
+}
