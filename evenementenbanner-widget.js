@@ -50,4 +50,5 @@ function render(raw){
   img.draggable=false;
   section.append(img);
   root.replaceChildren(section);
+  root.hidden=false;
 }
