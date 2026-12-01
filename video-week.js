@@ -260,6 +260,14 @@ function renderVideo({
 
     </div>
 
+    <a
+        class="video-week-button"
+        href="${safeYoutubeUrl}"
+        target="_blank"
+        rel="noopener noreferrer">
+        ${safeButtonText}
+      </a>
+
 
     <div class="video-week-meta">
 
@@ -273,15 +281,6 @@ function renderVideo({
           ? `<div class="video-week-description">${safeDescription}</div>`
           : ""
       }
-
-
-      <a
-        class="video-week-button"
-        href="${safeYoutubeUrl}"
-        target="_blank"
-        rel="noopener noreferrer">
-        ${safeButtonText}
-      </a>
 
     </div>
 
