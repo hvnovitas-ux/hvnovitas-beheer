@@ -51,6 +51,18 @@ function escapeAttribute(value) {
     return escapeHtml(value);
 }
 
+function articleUrlFor(collection, id, title) {
+    const slug = String(title || "")
+        .normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 85) || "novitas-verhaal";
+    const safeId = String(id || "").replace(/[^A-Za-z0-9_-]/g, "");
+    return "https://www.hvnovitas.nl/" + collection + "/" + slug + "-" + safeId + ".html";
+}
+
 /* =====================================================
    🧱 CLUB100
    ===================================================== */
@@ -215,6 +227,7 @@ function renderNewsList() {
                             <img src="${escapeAttribute(newsItem.imageUrl)}" alt="Nieuws">
                         ` : ""}
                         <small>Geplaatst: ${newsItem.created ? escapeHtml(new Date(newsItem.created).toLocaleDateString("nl-NL")) : "datum onbekend"}</small>
+                        <p><a class="article-preview-link" href="${articleUrlFor("nieuws", id, newsItem.title)}" target="_blank" rel="noopener noreferrer">Bekijk artikelpagina</a></p>
                     </div>
                     <div class="news-item-actions">
                         ${highlightButton}
