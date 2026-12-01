@@ -131,7 +131,11 @@ function articleUrlForHighlight(id, highlight) {
   let matchingNewsId = "";
   let matchingNews = null;
 
-  if (highlight?.sourceNewsId && newsData[highlight.sourceNewsId]) {
+  if (
+    highlight?.sourceNewsId &&
+    newsData[highlight.sourceNewsId]?.title &&
+    String(newsData[highlight.sourceNewsId]?.text || "").trim()
+  ) {
     matchingNewsId = highlight.sourceNewsId;
     matchingNews = newsData[matchingNewsId];
   }
@@ -281,6 +285,17 @@ saveButton.addEventListener("click", async () => {
       created: editingId ? (highlightData[editingId]?.created || Date.now()) : Date.now(),
       updated: Date.now()
     };
+
+    // Keep the relationship to a news story only while its copied content is unchanged.
+    const sourceNewsId = editingId ? highlightData[editingId]?.sourceNewsId : null;
+    const sourceNews = sourceNewsId ? newsData[sourceNewsId] : null;
+    if (sourceNewsId) {
+      const stillSameStory = sourceNews &&
+        String(sourceNews.title || "") === title &&
+        String(sourceNews.text || "") === text &&
+        String(sourceNews.imageUrl || "") === imageUrl;
+      payload.sourceNewsId = stillSameStory ? sourceNewsId : null;
+    }
 
     if (editingId) {
       await update(ref(db, "highlights/" + editingId), payload);
