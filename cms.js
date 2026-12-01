@@ -54,7 +54,7 @@ function escapeAttribute(value) {
 function articleUrlFor(collection, id, title) {
     const slug = String(title || "")
         .normalize("NFD")
-        .replace(/[\\u0300-\\u036f]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "")
