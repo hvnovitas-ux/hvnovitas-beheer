@@ -15,9 +15,10 @@ if (!container) {
       const now = new Date();
       const todayNumber = (now.getMonth() + 1) * 100 + now.getDate();
 
-      const items = Object.values(data)
-        .filter((h) => h && h.date)
-        .map((h) => {
+      const items = Object.entries(data)
+        .filter((entry) => entry[1] && entry[1].date)
+        .map(([id, h]) => {
+          h = { ...h, id };
           const parts = String(h.date).split("-");
           const month = Number(parts[1]);
           const day = Number(parts[2]);
@@ -60,6 +61,15 @@ if (!container) {
       // Zelfde maand/dag: gebruik de laatst toegevoegde als eerste.
       // Het systeem toont standaard één eerstvolgende highlight.
       const highlight = upcoming[0];
+      const articleSlug = String(highlight.title || "")
+        .normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 85) || "novitas-verhaal";
+      const articleId = String(highlight.id || "").replace(/[^A-Za-z0-9_-]/g, "");
+      const articleUrl = "https://www.hvnovitas.nl/highlights/" + articleSlug + "-" + articleId + ".html";
 
       const imageHtml = highlight.imageUrl
         ? `
@@ -86,6 +96,10 @@ if (!container) {
             <h1>${escapeHTML(highlight.title || "")}</h1>
 
             <p>${escapeHTML(highlight.text || "")}</p>
+            <a href="${articleUrl}" target="_blank" rel="noopener noreferrer"
+               style="display:inline-block;margin-top:8px;color:#b84b00;font-weight:700;text-decoration:none;">
+              Lees het volledige verhaal
+            </a>
           </div>
         </article>
       `;
