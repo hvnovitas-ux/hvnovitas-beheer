@@ -42,3 +42,13 @@ html,body,#eventRoot,.event-banner,.event-banner-image{min-height:0}
 /* Geen vervaagde achtergrond of losse zijvlakken; banner vult de volledige ruimte */
 .event-banner-backdrop{display:none !important}
 .event-banner-image{display:block !important;width:100% !important;height:100% !important;object-fit:cover !important;object-position:center !important;background:transparent !important}
+
+/* Volledige afbeelding tonen: niet croppen */
+.event-banner-image {
+  object-fit:contain !important;
+  object-position:center center !important;
+  width:100% !important;
+  height:100% !important;
+  background:#101010 !important;
+}
+.event-banner-backdrop {display:none !important}
