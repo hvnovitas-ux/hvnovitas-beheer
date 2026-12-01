@@ -408,3 +408,16 @@ html,body{
     padding:8px 12px;
   }
 }
+
+
+/* Text starts at the top of the left column; video keeps its centered position. */
+@media(min-width:761px){
+  .video-week-meta{
+    align-self:start;
+    justify-content:flex-start;
+    padding-top:2px;
+  }
+  .video-week-player{
+    align-self:center;
+  }
+}
