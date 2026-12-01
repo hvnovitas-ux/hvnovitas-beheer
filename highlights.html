@@ -125,8 +125,34 @@ const status = document.getElementById("status");
 let editingId = null;
 let editingImageUrl = "";
 let highlightData = {};
+let newsData = {};
 
-function articleUrlForHighlight(id, title) {
+function articleUrlForHighlight(id, highlight) {
+  let matchingNewsId = "";
+  let matchingNews = null;
+
+  if (highlight?.sourceNewsId && newsData[highlight.sourceNewsId]) {
+    matchingNewsId = highlight.sourceNewsId;
+    matchingNews = newsData[matchingNewsId];
+  }
+
+  // Match older copies created before sourceNewsId was stored.
+  if (!matchingNews && Number(highlight?.created) > 0) {
+    const match = Object.entries(newsData).find(([, news]) =>
+      Number(news?.created) === Number(highlight.created) &&
+      String(news?.title || "") === String(highlight?.title || "") &&
+      String(news?.text || "") === String(highlight?.text || "") &&
+      String(news?.imageUrl || "") === String(highlight?.imageUrl || "")
+    );
+    if (match) {
+      matchingNewsId = match[0];
+      matchingNews = match[1];
+    }
+  }
+
+  const collection = matchingNews ? "nieuws" : "highlights";
+  const recordId = matchingNews ? matchingNewsId : id;
+  const title = matchingNews ? matchingNews.title : highlight?.title;
   const slug = String(title || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -134,8 +160,8 @@ function articleUrlForHighlight(id, title) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 85) || "novitas-verhaal";
-  const safeId = String(id || "").replace(/[^A-Za-z0-9_-]/g, "");
-  return "https://www.hvnovitas.nl/highlights/" + slug + "-" + safeId + ".html";
+  const safeId = String(recordId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return "https://www.hvnovitas.nl/" + collection + "/" + slug + "-" + safeId + ".html";
 }
 
 // ================= AUTH =================
@@ -302,6 +328,11 @@ onValue(ref(db, "highlights"), (snapshot) => {
   renderHighlights();
 });
 
+onValue(ref(db, "news"), (snapshot) => {
+  newsData = snapshot.val() || {};
+  renderHighlights();
+});
+
 function renderHighlights() {
   const entries = Object.entries(highlightData)
     .sort((a, b) => {
@@ -342,7 +373,7 @@ function renderHighlights() {
       <div class="item-date">📅 ${esc(value.date || "")}</div>
       <p class="item-text">${esc(value.text || "")}</p>
       <div class="item-actions">
-        <a class="btn btn-secondary" href="${articleUrlForHighlight(id, value.title)}" target="_blank" rel="noopener noreferrer">Artikel bekijken</a>
+        <a class="btn btn-secondary" href="${articleUrlForHighlight(id, value)}" target="_blank" rel="noopener noreferrer">Artikel bekijken</a>
         <button type="button" class="btn-edit" data-edit="${esc(id)}">✏️ Bewerken</button>
         <button type="button" class="btn-danger" data-delete="${esc(id)}">🗑️ Verwijderen</button>
       </div>
