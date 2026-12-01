@@ -126,6 +126,18 @@ let editingId = null;
 let editingImageUrl = "";
 let highlightData = {};
 
+function articleUrlForHighlight(id, title) {
+  const slug = String(title || "")
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 85) || "novitas-verhaal";
+  const safeId = String(id || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return "https://www.hvnovitas.nl/highlights/" + slug + "-" + safeId + ".html";
+}
+
 // ================= AUTH =================
 
 onAuthStateChanged(auth, (user) => {
@@ -330,6 +342,7 @@ function renderHighlights() {
       <div class="item-date">📅 ${esc(value.date || "")}</div>
       <p class="item-text">${esc(value.text || "")}</p>
       <div class="item-actions">
+        <a class="btn btn-secondary" href="${articleUrlForHighlight(id, value.title)}" target="_blank" rel="noopener noreferrer">Artikel bekijken</a>
         <button type="button" class="btn-edit" data-edit="${esc(id)}">✏️ Bewerken</button>
         <button type="button" class="btn-danger" data-delete="${esc(id)}">🗑️ Verwijderen</button>
       </div>
