@@ -26,3 +26,15 @@ html,body,#eventRoot,.event-banner,.event-banner-image{min-height:0}
   object-position:center !important;
   background:#101010 !important;
 }
+
+
+/* Toon de banner als één doorlopende afbeelding: geen blur, geen zijvakken */
+.event-banner-backdrop{display:none !important}
+.event-banner-image{
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  object-position:center !important;
+  background:transparent !important;
+}
