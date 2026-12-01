@@ -19,7 +19,11 @@ function slugify(value = "") {
 }
 
 function findRelatedNews(highlight) {
-  if (highlight?.sourceNewsId && newsData[highlight.sourceNewsId]) {
+  if (
+    highlight?.sourceNewsId &&
+    newsData[highlight.sourceNewsId]?.title &&
+    String(newsData[highlight.sourceNewsId]?.text || "").trim()
+  ) {
     return {
       id: highlight.sourceNewsId,
       item: newsData[highlight.sourceNewsId]
