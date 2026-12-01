@@ -226,3 +226,69 @@ html,body{
   }
   .video-week-button { font-size: 13px; padding: 8px 12px; }
 }
+
+
+/* December 2026: compact player so title, description and button stay visible. */
+.video-week-header{
+  height:60px;
+  min-height:60px;
+  padding:10px 15px 7px;
+}
+.video-week-title{font-size:19px}
+.video-week-subtitle{margin-top:5px;font-size:11px}
+.video-week-content{
+  height:calc(100% - 60px);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0;
+  padding:8px 14px 10px;
+  overflow:hidden;
+}
+.video-week-player{
+  flex:0 0 auto;
+  width:min(100%,420px);
+  max-width:420px;
+  margin:0 auto;
+  aspect-ratio:16/9;
+}
+.video-week-meta{
+  flex:1 1 auto;
+  width:100%;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+  padding:8px 4px 0;
+}
+.video-week-name{
+  font-size:19px;
+  line-height:1.12;
+  max-height:44px;
+  overflow:hidden;
+}
+.video-week-description{
+  margin-top:5px;
+  font-size:13px;
+  line-height:1.25;
+  max-height:49px;
+  overflow:hidden;
+}
+.video-week-button{
+  margin-top:6px;
+  padding:7px 12px;
+  font-size:13px;
+  line-height:1.1;
+}
+@media(max-width:600px){
+  .video-week-header{height:56px;min-height:56px;padding:9px 11px 6px}
+  .video-week-title{font-size:16px}
+  .video-week-content{
+    height:calc(100% - 56px);
+    padding:8px 10px 9px;
+  }
+  .video-week-player{width:min(100%,420px);max-width:100%}
+  .video-week-meta{padding:7px 2px 0}
+  .video-week-name{font-size:17px;max-height:39px}
+  .video-week-description{font-size:12px;line-height:1.22;max-height:43px}
+  .video-week-button{font-size:12px;padding:7px 10px}
+}
