@@ -421,3 +421,33 @@ html,body{
     align-self:center;
   }
 }
+
+
+/* Full text: remove artificial line limits and let the left column use its available height. */
+@media(min-width:761px){
+  .video-week-content{
+    align-items:stretch;
+  }
+  .video-week-meta{
+    align-self:stretch;
+    justify-content:flex-start;
+    height:100%;
+    max-height:none;
+    overflow:visible;
+    padding:2px 0;
+  }
+  .video-week-name{
+    display:block;
+    max-height:none;
+    overflow:visible;
+    -webkit-line-clamp:unset;
+    -webkit-box-orient:initial;
+  }
+  .video-week-description{
+    display:block;
+    max-height:none;
+    overflow:visible;
+    -webkit-line-clamp:unset;
+    -webkit-box-orient:initial;
+  }
+}
