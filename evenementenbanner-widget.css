@@ -38,3 +38,7 @@ html,body,#eventRoot,.event-banner,.event-banner-image{min-height:0}
   object-position:center !important;
   background:transparent !important;
 }
+
+/* Geen vervaagde achtergrond of losse zijvlakken; banner vult de volledige ruimte */
+.event-banner-backdrop{display:none !important}
+.event-banner-image{display:block !important;width:100% !important;height:100% !important;object-fit:cover !important;object-position:center !important;background:transparent !important}
