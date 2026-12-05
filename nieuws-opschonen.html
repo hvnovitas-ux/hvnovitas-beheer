@@ -78,6 +78,8 @@ const RETENTION_DAYS = 365;
 let newsData = {};
 let highlightData = {};
 let authenticated = false;
+let newsLoaded = false;
+let highlightsLoaded = false;
 let busy = false;
 
 onAuthStateChanged(auth, user => {
@@ -130,6 +132,12 @@ function selectedIds() {
 
 function render() {
   if (!authenticated) return;
+  if (!newsLoaded || !highlightsLoaded) {
+    summary.textContent = "Nieuws en highlights controleren…";
+    selectAllButton.disabled = true;
+    deleteButton.disabled = true;
+    return;
+  }
   const entries = Object.entries(newsData)
     .filter(([,item]) => item && item.title)
     .map(([id,item]) => ({id,item,age:ageDays(item.created),highlighted:isHighlight(id,item)}))
@@ -171,6 +179,7 @@ function refresh() {
 
 onValue(ref(db,"news"), snapshot => {
   newsData = snapshot.val() || {};
+  newsLoaded = true;
   render();
 }, error => {
   console.error(error);
@@ -179,6 +188,7 @@ onValue(ref(db,"news"), snapshot => {
 
 onValue(ref(db,"highlights"), snapshot => {
   highlightData = snapshot.val() || {};
+  highlightsLoaded = true;
   render();
 }, error => {
   console.error(error);
