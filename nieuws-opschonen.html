@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nieuws opschonen | HV Novitas CMS</title>
+<style>
+*{box-sizing:border-box}
+:root{--orange:#ff6a00;--ink:#202124;--muted:#68717d;--line:#e5e7eb;--page:#f5f6f8;--surface:#fff}
+body{margin:0;background:var(--page);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+.topbar{background:var(--orange);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-weight:800}
+.topbar a{color:#fff;text-decoration:none;font-size:14px}
+main{width:min(1050px,calc(100% - 32px));margin:26px auto 50px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px;box-shadow:0 3px 12px rgba(20,25,35,.035)}
+h1{font-size:clamp(25px,4vw,32px);margin:0 0 8px}
+h2{font-size:19px;margin:0 0 12px}
+p{line-height:1.55}
+.muted{color:var(--muted)}
+.notice{background:#fff7ed;border-left:4px solid var(--orange);padding:13px 15px;border-radius:7px;line-height:1.55}
+.warning{background:#fff1f2;border-left:4px solid #dc2626;padding:13px 15px;border-radius:7px;line-height:1.55}
+.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:15px 0}
+button{border:0;border-radius:8px;padding:11px 15px;font-weight:700;cursor:pointer;background:var(--orange);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+.secondary{background:#e9edf2;color:#26313d}
+.danger{background:#c62828;color:#fff}
+.news-list{display:grid;gap:12px}
+.news-item{display:grid;grid-template-columns:auto 1fr;gap:14px;border:1px solid var(--line);border-radius:11px;padding:15px;align-items:start}
+.news-item input{width:19px;height:19px;margin-top:3px;accent-color:var(--orange)}
+.news-title{font-weight:800;font-size:17px;margin:0 0 6px}
+.meta{font-size:13px;color:var(--muted);margin-bottom:8px}
+.excerpt{margin:0 0 9px;color:#424a53;line-height:1.45}
+.news-item a{color:#a84400;font-weight:700;text-decoration:none;font-size:14px}
+.pill{display:inline-block;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;background:#fff0e5;color:#9b4300;margin-left:7px}
+.pill.locked{background:#e8f5ed;color:#17643a}
+.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed #cbd2da;border-radius:10px}
+#status{margin-top:12px;white-space:pre-line}
+@media(max-width:600px){.panel{padding:17px}.news-item{gap:10px;padding:12px}.toolbar{align-items:stretch}.toolbar button{width:100%}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span>HV NOVITAS — NIEUWS OPSCHONEN</span>
+  <a href="dashboard.html">Terug naar beheer</a>
+</header>
+<main>
+  <section class="panel">
+    <h1>Nieuws opschonen</h1>
+    <p class="muted">Jaarlijkse controle van oude nieuwsberichten. Je bepaalt zelf wat weg mag; er wordt niets automatisch verwijderd.</p>
+    <div class="notice"><strong>Zo werkt het:</strong> berichten ouder dan 12 maanden verschijnen hieronder. Open eerst het artikel en controleer of het nog bezoekers krijgt in Google Analytics of Search Console. Waardevolle berichten kun je beter behouden of als Highlight bewaren.</div>
+    <p class="muted">Na verwijdering uit Firebase haalt de automatische publicatie binnen ongeveer 15 minuten de bijbehorende artikelpagina uit de website en werkt hij de sitemap bij. Google verwijdert de oude URL pas nadat Google de pagina opnieuw heeft gecontroleerd.</p>
+    <div class="warning"><strong>Let op:</strong> een nieuwsbericht dat ook als Highlight is opgeslagen, kan hier niet worden verwijderd. De Highlight gebruikt namelijk de oorspronkelijke nieuws-URL. Verwijderen zou die URL veranderen en de opgebouwde vindbaarheid kunnen beschadigen.</div>
+  </section>
+  <section class="panel">
+    <div class="toolbar">
+      <div><strong id="summary">Nieuwsberichten laden…</strong><div class="muted" id="selectionSummary"></div></div>
+      <button class="secondary" id="selectAll" type="button" disabled>Selecteer alle verwijderbare berichten</button>
+    </div>
+    <div id="newsList" class="news-list"><div class="empty">Nieuwsberichten laden…</div></div>
+    <div class="toolbar">
+      <button class="danger" id="deleteSelected" type="button" disabled>Geselecteerde berichten verwijderen</button>
+    </div>
+    <div id="status" class="muted" role="status" aria-live="polite"></div>
+  </section>
+</main>
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import { ref, onValue, remove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
+
+const newsList = document.getElementById("newsList");
+const summary = document.getElementById("summary");
+const selectionSummary = document.getElementById("selectionSummary");
+const selectAllButton = document.getElementById("selectAll");
+const deleteButton = document.getElementById("deleteSelected");
+const status = document.getElementById("status");
+const DAY = 24 * 60 * 60 * 1000;
+const RETENTION_DAYS = 365;
+let newsData = {};
+let highlightData = {};
+let authenticated = false;
+let busy = false;
+
+onAuthStateChanged(auth, user => {
+  if (!user) {
+    window.location.href = "login.html";
+    return;
+  }
+  authenticated = true;
+  refresh();
+});
+
+function esc(value = "") {
+  return String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+}
+
+function slugify(value) {
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,85) || "novitas-verhaal";
+}
+
+function articleUrl(id, item) {
+  const safeId = String(id || "").replace(/[^A-Za-z0-9_-]/g,"");
+  return "https://www.hvnovitas.nl/nieuws/" + slugify(item.title) + "-" + safeId + ".html";
+}
+
+function isHighlight(newsId, newsItem) {
+  return Object.values(highlightData).some(highlight => {
+    if (!highlight) return false;
+    if (highlight.sourceNewsId === newsId) return true;
+    return Number(newsItem?.created) > 0 &&
+      Number(highlight.created) === Number(newsItem.created) &&
+      String(highlight.title || "") === String(newsItem.title || "") &&
+      String(highlight.text || "") === String(newsItem.text || "") &&
+      String(highlight.imageUrl || "") === String(newsItem.imageUrl || "");
+  });
+}
+
+function formatDate(timestamp) {
+  if (!timestamp) return "Datum onbekend";
+  return new Date(Number(timestamp)).toLocaleDateString("nl-NL",{day:"numeric",month:"long",year:"numeric"});
+}
+
+function ageDays(timestamp) {
+  if (!Number(timestamp) || !Number.isFinite(Number(timestamp))) return null;
+  return Math.floor((Date.now() - Number(timestamp)) / DAY);
+}
+
+function selectedIds() {
+  return [...newsList.querySelectorAll('input[data-news-id]:checked')].map(input => input.dataset.newsId);
+}
+
+function render() {
+  if (!authenticated) return;
+  const entries = Object.entries(newsData)
+    .filter(([,item]) => item && item.title)
+    .map(([id,item]) => ({id,item,age:ageDays(item.created),highlighted:isHighlight(id,item)}))
+    .filter(entry => entry.age === null || entry.age >= RETENTION_DAYS)
+    .sort((a,b) => (b.age ?? -1) - (a.age ?? -1));
+
+  const eligible = entries.filter(entry => !entry.highlighted && entry.age !== null);
+  summary.textContent = entries.length + " oude berichten ter controle · " + eligible.length + " verwijderbaar";
+  selectAllButton.disabled = busy || eligible.length === 0;
+  if (!entries.length) {
+    newsList.innerHTML = '<div class="empty">Er zijn geen nieuwsberichten ouder dan 12 maanden.</div>';
+    updateSelection();
+    return;
+  }
+
+  newsList.innerHTML = entries.map(({id,item,age,highlighted}) => {
+    const locked = highlighted || age === null;
+    const ageLabel = age === null ? "Leeftijd onbekend" : age + " dagen oud";
+    const badge = highlighted ? '<span class="pill locked">Behouden als Highlight</span>' : (age === null ? '<span class="pill">Controle nodig</span>' : "");
+    const checkbox = locked ? "" : '<input type="checkbox" data-news-id="' + esc(id) + '" aria-label="Selecteer ' + esc(item.title) + '">';
+    const excerpt = String(item.text || "").slice(0,210);
+    return '<article class="news-item">' + checkbox + '<div><p class="news-title">' + esc(item.title) + badge + '</p><div class="meta">' + esc(formatDate(item.created)) + ' · ' + esc(ageLabel) + '</div><p class="excerpt">' + esc(excerpt) + (String(item.text || "").length > 210 ? "…" : "") + '</p><a href="' + esc(articleUrl(id,item)) + '" target="_blank" rel="noopener noreferrer">Open artikelpagina</a>' + (highlighted ? '<p class="meta">Dit bericht is gekoppeld aan een Highlight. Behoud de oorspronkelijke nieuws-URL.</p>' : '') + '</div></article>';
+  }).join("");
+
+  newsList.querySelectorAll('input[data-news-id]').forEach(input => input.addEventListener("change", updateSelection));
+  updateSelection();
+}
+
+function updateSelection() {
+  const ids = selectedIds();
+  selectionSummary.textContent = ids.length + " bericht(en) geselecteerd";
+  deleteButton.disabled = busy || ids.length === 0;
+  deleteButton.textContent = busy ? "Bezig met verwijderen…" : "Geselecteerde berichten verwijderen (" + ids.length + ")";
+}
+
+function refresh() {
+  render();
+}
+
+onValue(ref(db,"news"), snapshot => {
+  newsData = snapshot.val() || {};
+  render();
+}, error => {
+  console.error(error);
+  status.textContent = "Nieuws kon niet worden geladen. Controleer je verbinding.";
+});
+
+onValue(ref(db,"highlights"), snapshot => {
+  highlightData = snapshot.val() || {};
+  render();
+}, error => {
+  console.error(error);
+  status.textContent = "Highlights konden niet worden geladen. Verwijderen is uit voorzorg niet beschikbaar.";
+  authenticated = false;
+});
+
+selectAllButton.addEventListener("click", () => {
+  newsList.querySelectorAll('input[data-news-id]').forEach(input => input.checked = true);
+  updateSelection();
+});
+
+deleteButton.addEventListener("click", async () => {
+  if (!authenticated || busy) return;
+  const ids = selectedIds();
+  if (!ids.length) return;
+
+  // Recheck the live in-memory data immediately before deletion.
+  const protectedItems = ids.filter(id => !newsData[id] || isHighlight(id,newsData[id]) || ageDays(newsData[id].created) === null || ageDays(newsData[id].created) < RETENTION_DAYS);
+  if (protectedItems.length) {
+    alert("Een of meer geselecteerde berichten zijn inmiddels beschermd of voldoen niet meer aan de voorwaarden. Ververs de pagina en controleer opnieuw.");
+    render();
+    return;
+  }
+
+  const titles = ids.map(id => "• " + (newsData[id].title || id)).join("\n");
+  const confirmed = window.confirm(
+    "Je staat op het punt " + ids.length + " nieuwsbericht(en) definitief uit Firebase te verwijderen:\n\n" +
+    titles +
+    "\n\nDe artikelpagina('s) worden bij de volgende automatische publicatieronde van de website verwijderd. Dit kan niet vanuit dit scherm ongedaan worden gemaakt.\n\nWeet je zeker dat je wilt doorgaan?"
+  );
+  if (!confirmed) return;
+
+  busy = true;
+  deleteButton.disabled = true;
+  selectAllButton.disabled = true;
+  status.textContent = "Verwijderen gestart…";
+  let deleted = 0;
+  const failures = [];
+
+  for (const id of ids) {
+    try {
+      // A second protection check immediately before each database removal.
+      if (!newsData[id] || isHighlight(id,newsData[id])) {
+        failures.push(newsData[id]?.title || id);
+        continue;
+      }
+      await remove(ref(db,"news/" + id));
+      deleted++;
+    } catch (error) {
+      console.error("Nieuws verwijderen mislukt:",id,error);
+      failures.push(newsData[id]?.title || id);
+    }
+  }
+
+  busy = false;
+  status.textContent = deleted + " bericht(en) verwijderd." +
+    (failures.length ? "\nNiet verwijderd: " + failures.join(", ") : "") +
+    (deleted ? "\nDe website synchroniseert de artikelpagina's en sitemap automatisch. Reken op ongeveer 15 minuten voor de eerste publicatieronde." : "");
+  render();
+});
+</script>
+</body>
+</html>
