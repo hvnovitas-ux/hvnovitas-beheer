@@ -48,7 +48,9 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:12px 18px;cur
 .preview-button{display:flex;align-items:center;justify-content:center;min-height:42px;margin-top:13px;border-radius:999px;background:linear-gradient(180deg,#ff7d18,#ff5f00);color:#fff;font-size:12px;font-weight:900;text-decoration:none}
 .empty{padding:55px 18px;text-align:center;color:rgba(255,255,255,.72);font-size:14px}
 .hint{margin-top:8px;color:#8a8f98;font-size:12px;line-height:1.35}
+.planner{margin-top:22px}.planner-intro{color:#6b7280;font-size:14px;line-height:1.5;margin:-8px 0 18px}.planner-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.planner-fields .field{margin:0}.planner-fields select,.planner-fields input{width:100%;border:1px solid #d7dce1;border-radius:9px;padding:12px 13px;font:inherit;background:#fff}.planner-toggle{display:flex;align-items:center;gap:10px;margin:17px 0}.planner-toggle input{width:18px;height:18px;accent-color:#ff6a00}.planner-toggle label{margin:0}.plan-table-wrap{overflow-x:auto;margin-top:18px}.plan-table{width:100%;border-collapse:collapse;font-size:13px}.plan-table th,.plan-table td{text-align:left;padding:11px 9px;border-bottom:1px solid #eceff1;vertical-align:middle}.plan-table th{color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:.04em}.plan-actions{display:flex;gap:7px;flex-wrap:wrap}.plan-actions button{border:0;border-radius:7px;padding:7px 10px;cursor:pointer;font-weight:700;background:#eceff1}.plan-actions .delete-plan{background:#fff0ed;color:#b42318}.empty-plans{padding:18px;background:#f7f8fa;border-radius:9px;color:#777;font-size:13px}.week-now{display:inline-flex;align-items:center;gap:8px;background:#fff4eb;color:#a94300;border:1px solid #ffd4b8;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:800;margin-top:13px}
 .footer{text-align:center;margin-top:25px;padding:20px;color:#9ca3af;font-size:12px}
+@media(max-width:700px){.planner-fields{grid-template-columns:1fr}}
 @media(max-width:850px){.layout{grid-template-columns:1fr}}
 @media(max-width:600px){
   .topbar{flex-direction:column;align-items:flex-start}
@@ -130,193 +132,135 @@ button.primary,button.secondary{border:0;border-radius:9px;padding:12px 18px;cur
     </section>
   </div>
 
+  <section class="card planner">
+    <h2>Video's vooruit plannen</h2>
+    <p class="planner-intro">Gebruik de ingevulde video hierboven. Kies het weeknummer en eventueel het jaar. Vink jaarlijks herhalen aan om deze video ieder jaar in dezelfde ISO-week te tonen. Een nieuwe planning voor hetzelfde weeknummer vervangt de bestaande.</p>
+    <div class="week-now" id="currentWeekLabel">Huidige week wordt geladen...</div>
+    <div class="planner-fields" style="margin-top:18px">
+      <div class="field"><label for="planWeek">Weeknummer</label><select id="planWeek"></select></div>
+      <div class="field"><label for="planYear">Jaar (bij eenmalig)</label><input id="planYear" type="number" min="2026" max="2100"></div>
+      <div class="field"><label>Planning</label><div class="hint" id="planTypeHint">Eenmalig of jaarlijks herhalen</div></div>
+    </div>
+    <div class="planner-toggle"><input id="repeatAnnual" type="checkbox"><label for="repeatAnnual">Elk jaar herhalen in dit weeknummer</label></div>
+    <div class="buttons"><button class="primary" id="savePlanButton" type="button">Video inplannen</button></div>
+    <div id="planStatus" class="status"></div>
+    <div class="plan-table-wrap" id="planList"><div class="empty-plans">Planning wordt geladen...</div></div>
+  </section>
+
   <div class="footer">HV Novitas CMS</div>
 </main>
 
 <script type="module">
 import { db, auth } from "./firebase.js";
-import { ref, get, set } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
+import { ref, get, set, remove } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-database.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
-const userInfo = document.getElementById("userInfo");
-window.addEventListener("error", (event) => {
-  console.error("JavaScript fout:", event.error || event.message);
+const $ = id => document.getElementById(id);
+const userInfo=$("userInfo"), logoutButton=$("logoutButton"), form=$("videoForm");
+const activeInput=$("active"), youtubeUrlInput=$("youtubeUrl"), titleInput=$("title");
+const descriptionInput=$("description"), buttonTextInput=$("buttonText"), clearButton=$("clearButton");
+const status=$("status"), planStatus=$("planStatus"), previewContent=$("previewContent");
+const planWeek=$("planWeek"), planYear=$("planYear"), repeatAnnual=$("repeatAnnual");
+const planList=$("planList"), currentWeekLabel=$("currentWeekLabel");
+let plans={};
+
+const nowInfo=getIsoWeekInfo();
+currentWeekLabel.textContent=`Vandaag is ISO-week ${nowInfo.week} van ${nowInfo.year}`;
+for(let w=1;w<=53;w++){const option=document.createElement("option");option.value=w;option.textContent="Week "+w;planWeek.appendChild(option);}
+planWeek.value=String(nowInfo.week);
+planYear.value=nowInfo.year;
+repeatAnnual.addEventListener("change",()=>{planYear.disabled=repeatAnnual.checked;$("planTypeHint").textContent=repeatAnnual.checked?"Jaarlijks: ieder jaar in deze week":"Eenmalig: alleen in het gekozen jaar";});
+repeatAnnual.dispatchEvent(new Event("change"));
+
+onAuthStateChanged(auth,async user=>{
+  if(!user){window.location.href="login.html";return;}
+  userInfo.textContent=user.displayName||user.email||"Admin";
+  await Promise.all([loadVideo(),loadPlans()]);
 });
-const logoutButton = document.getElementById("logoutButton");
-const form = document.getElementById("videoForm");
-const activeInput = document.getElementById("active");
-const youtubeUrlInput = document.getElementById("youtubeUrl");
-const titleInput = document.getElementById("title");
-const descriptionInput = document.getElementById("description");
-const buttonTextInput = document.getElementById("buttonText");
-const clearButton = document.getElementById("clearButton");
-const status = document.getElementById("status");
-const previewContent = document.getElementById("previewContent");
+logoutButton.addEventListener("click",async()=>{try{await signOut(auth);window.location.href="login.html";}catch(error){console.error(error);showStatus("Uitloggen is niet gelukt.",true);}});
 
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    window.location.href = "login.html";
-    return;
-  }
-
-  userInfo.textContent = "👋 " + (user.displayName || user.email || "Admin");
-  await loadVideo();
-});
-
-logoutButton.addEventListener("click", async () => {
-  try {
-    await signOut(auth);
-    window.location.href = "login.html";
-  } catch (error) {
-    console.error(error);
-    showStatus("Uitloggen is niet gelukt.", true);
-  }
-});
-
-async function loadVideo() {
-  try {
-    const snapshot = await get(ref(db, "videoWeek"));
-    const data = snapshot.val() || {};
-
-    activeInput.checked = data.active !== false;
-    youtubeUrlInput.value = data.youtubeUrl || data.url || "";
-    titleInput.value = data.title || "";
-    descriptionInput.value = data.description || "";
-    buttonTextInput.value = data.buttonText || "BEKIJK OP YOUTUBE";
-
-    updatePreview();
-  } catch (error) {
-    console.error("Video van de Week laden mislukt:", error);
-    showStatus("De huidige instellingen konden niet worden geladen.", true);
-  }
+async function loadVideo(){
+  try{const snap=await get(ref(db,"videoWeek"));const data=snap.val()||{};
+    activeInput.checked=data.active!==false;youtubeUrlInput.value=data.youtubeUrl||data.url||"";
+    titleInput.value=data.title||"";descriptionInput.value=data.description||"";
+    buttonTextInput.value=data.buttonText||"BEKIJK OP YOUTUBE";updatePreview();
+  }catch(error){console.error(error);showStatus("De huidige instellingen konden niet worden geladen.",true);}
 }
+async function loadPlans(){
+  try{const snap=await get(ref(db,"videoWeekPlans"));plans=snap.val()||{};renderPlans();}
+  catch(error){console.error(error);planList.innerHTML='<div class="empty-plans">De planning kon niet worden geladen. Controleer de Firebase-rechten.</div>';}
+}
+form.addEventListener("submit",async event=>{
+  event.preventDefault();const youtubeUrl=youtubeUrlInput.value.trim();
+  if(youtubeUrl&&!extractYouTubeId(youtubeUrl)){showStatus("De YouTube-link is niet geldig.",true);return;}
+  const data={active:activeInput.checked,youtubeUrl,title:titleInput.value.trim(),description:descriptionInput.value.trim(),buttonText:buttonTextInput.value.trim()||"BEKIJK OP YOUTUBE"};
+  try{await set(ref(db,"videoWeek"),data);showStatus("Huidige video is opgeslagen.");updatePreview();}
+  catch(error){console.error(error);showStatus("Opslaan is niet gelukt. Controleer je Firebase-rechten.",true);}
+});
+clearButton.addEventListener("click",()=>{activeInput.checked=false;youtubeUrlInput.value="";titleInput.value="";descriptionInput.value="";buttonTextInput.value="BEKIJK OP YOUTUBE";updatePreview();showStatus("Formulier leeggemaakt. Klik op Opslaan om de huidige video uit te schakelen.");});
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  const youtubeUrl = youtubeUrlInput.value.trim();
-  const videoId = extractYouTubeId(youtubeUrl);
-
-  if (youtubeUrl && !videoId) {
-    showStatus("De YouTube-link is niet geldig.", true);
-    return;
-  }
-
-  const data = {
-    active: activeInput.checked,
-    youtubeUrl: youtubeUrl,
-    title: titleInput.value.trim(),
-    description: descriptionInput.value.trim(),
-    buttonText: buttonTextInput.value.trim() || "BEKIJK OP YOUTUBE"
-  };
-
-  try {
-    await set(ref(db, "videoWeek"), data);
-    showStatus("Video van de Week is opgeslagen.");
-    updatePreview();
-  } catch (error) {
-    console.error("Opslaan mislukt:", error);
-    showStatus("Opslaan is niet gelukt. Controleer je Firebase-rechten.", true);
-  }
+$("savePlanButton").addEventListener("click",async()=>{
+  const youtubeUrl=youtubeUrlInput.value.trim(),videoId=extractYouTubeId(youtubeUrl);
+  if(!videoId){showPlanStatus("Vul eerst een geldige YouTube-link in bij Instellingen.",true);return;}
+  const week=Number(planWeek.value),year=Number(planYear.value),annual=repeatAnnual.checked;
+  if(!Number.isInteger(week)||week<1||week>53){showPlanStatus("Kies een geldig weeknummer.",true);return;}
+  if(!annual&&(!Number.isInteger(year)||year<2026||year>2100)){showPlanStatus("Vul een geldig jaar in.",true);return;}
+  const existing=plans[String(week)];
+  if(existing&&!confirm(`Er staat al een video gepland voor week ${week}. De nieuwe video vervangt de bestaande planning. Doorgaan?`))return;
+  const data={week,repeatAnnual:annual,active:true,youtubeUrl,title:titleInput.value.trim(),description:descriptionInput.value.trim(),buttonText:buttonTextInput.value.trim()||"BEKIJK OP YOUTUBE"};
+  if(!annual)data.year=year;
+  try{await set(ref(db,"videoWeekPlans/"+week),data);plans[String(week)]=data;renderPlans();showPlanStatus(annual?`Video opgeslagen: ieder jaar in week ${week}.`:`Video ingepland voor week ${week} van ${year}.`);}
+  catch(error){console.error(error);showPlanStatus("Inplannen is niet gelukt. Controleer je Firebase-rechten.",true);}
 });
 
-clearButton.addEventListener("click", () => {
-  activeInput.checked = false;
-  youtubeUrlInput.value = "";
-  titleInput.value = "";
-  descriptionInput.value = "";
-  buttonTextInput.value = "BEKIJK OP YOUTUBE";
-  updatePreview();
-  showStatus("Formulier leeggemaakt. Klik op Opslaan om de video uit te schakelen.");
-});
-
-[
-  youtubeUrlInput,
-  titleInput,
-  descriptionInput,
-  buttonTextInput,
-  activeInput
-].forEach((element) => {
-  element.addEventListener("input", updatePreview);
-  element.addEventListener("change", updatePreview);
-});
-
-function updatePreview() {
-  const videoId = extractYouTubeId(youtubeUrlInput.value);
-  const title = titleInput.value.trim() || "Video van de Week";
-  const description = descriptionInput.value.trim();
-  const buttonText = buttonTextInput.value.trim() || "BEKIJK OP YOUTUBE";
-  const youtubeUrl = youtubeUrlInput.value.trim();
-
-  if (!videoId) {
-    previewContent.innerHTML =
-      "<div class='empty'>Vul een geldige YouTube-link in om het voorbeeld te bekijken.</div>";
-    return;
-  }
-
-  let html = "";
-  html += "<div class='preview-player'>";
-  html += "<iframe src='https://www.youtube-nocookie.com/embed/" +
-    encodeURIComponent(videoId) +
-    "?rel=0' title='" + escapeHtml(title) +
-    "' loading='lazy' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerpolicy='strict-origin-when-cross-origin' allowfullscreen></iframe>";
-  html += "</div>";
-  html += "<div class='preview-name'>" + escapeHtml(title) + "</div>";
-
-  if (description) {
-    html += "<div class='preview-description'>" + escapeHtml(description) + "</div>";
-  }
-
-  html += "<a class='preview-button' href='" +
-    escapeAttribute(youtubeUrl || "#") +
-    "' target='_blank' rel='noopener noreferrer'>" +
-    escapeHtml(buttonText) +
-    "</a>";
-
-  previewContent.innerHTML = html;
+function renderPlans(){
+  const entries=Object.values(plans).filter(p=>p&&p.week).sort((a,b)=>a.week-b.week);
+  if(!entries.length){planList.innerHTML='<div class="empty-plans">Er zijn nog geen video’s vooruit gepland.</div>';return;}
+  const rows=entries.map(p=>{
+    const current=p.week===nowInfo.week&&(p.repeatAnnual||Number(p.year)===nowInfo.year);
+    const period=p.repeatAnnual?"Elk jaar":String(p.year||"—");
+    return `<tr><td><strong>Week ${p.week}</strong>${current?' <span style="color:#18794e;font-weight:800">· NU</span>':""}</td><td>${escapeHtml(p.title||"Video zonder titel")}</td><td>${period}</td><td><div class="plan-actions"><button type="button" data-edit="${p.week}">Aanpassen</button><button type="button" class="delete-plan" data-delete="${p.week}">Verwijderen</button></div></td></tr>`;
+  }).join("");
+  planList.innerHTML=`<table class="plan-table"><thead><tr><th>Week</th><th>Video</th><th>Herhaling</th><th>Acties</th></tr></thead><tbody>${rows}</tbody></table>`;
+  planList.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editPlan(Number(b.dataset.edit))));
+  planList.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deletePlan(Number(b.dataset.delete))));
 }
-
-function extractYouTubeId(value) {
-  const input = String(value || "").trim();
-  if (!input) return "";
-
-  const patterns = [
-    /[?&]v=([A-Za-z0-9_-]{11})/,
-    /youtu\.be\/([A-Za-z0-9_-]{11})/,
-    /youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/,
-    /youtube\.com\/embed\/([A-Za-z0-9_-]{11})/
-  ];
-
-  for (const pattern of patterns) {
-    const match = input.match(pattern);
-    if (match && match[1]) return match[1];
-  }
-
-  return /^[A-Za-z0-9_-]{11}$/.test(input) ? input : "";
+function editPlan(week){
+  const p=plans[String(week)];if(!p)return;
+  youtubeUrlInput.value=p.youtubeUrl||"";titleInput.value=p.title||"";descriptionInput.value=p.description||"";buttonTextInput.value=p.buttonText||"BEKIJK OP YOUTUBE";
+  planWeek.value=String(week);repeatAnnual.checked=!!p.repeatAnnual;planYear.value=p.year||nowInfo.year;
+  repeatAnnual.dispatchEvent(new Event("change"));activeInput.checked=p.active!==false;updatePreview();
+  window.scrollTo({top:0,behavior:"smooth"});showPlanStatus("Planning geladen. Pas de video hierboven aan en klik op Video inplannen.");
 }
-
-function escapeHtml(value = "") {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+async function deletePlan(week){
+  if(!confirm(`De planning voor week ${week} verwijderen?`))return;
+  try{await remove(ref(db,"videoWeekPlans/"+week));delete plans[String(week)];renderPlans();showPlanStatus(`Planning voor week ${week} verwijderd.`);}
+  catch(error){console.error(error);showPlanStatus("Verwijderen is niet gelukt.",true);}
 }
-
-function escapeAttribute(value = "") {
-  return escapeHtml(value);
+[youtubeUrlInput,titleInput,descriptionInput,buttonTextInput,activeInput].forEach(el=>{el.addEventListener("input",updatePreview);el.addEventListener("change",updatePreview);});
+function updatePreview(){
+  const videoId=extractYouTubeId(youtubeUrlInput.value),title=titleInput.value.trim()||"Video van de Week";
+  const description=descriptionInput.value.trim(),buttonText=buttonTextInput.value.trim()||"BEKIJK OP YOUTUBE",url=youtubeUrlInput.value.trim();
+  if(!videoId){previewContent.innerHTML="<div class='empty'>Vul een geldige YouTube-link in om het voorbeeld te bekijken.</div>";return;}
+  previewContent.innerHTML=`<div class="preview-player"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0" title="${escapeHtml(title)}" loading="lazy" allowfullscreen></iframe></div><div class="preview-name">${escapeHtml(title)}</div>${description?`<div class="preview-description">${escapeHtml(description)}</div>`:""}<a class="preview-button" href="${escapeAttribute(url||"#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(buttonText)}</a>`;
 }
-
-function showStatus(message, isError = false) {
-  status.textContent = message;
-  status.className = "status " + (isError ? "error" : "ok");
-
-  clearTimeout(showStatus.timer);
-  showStatus.timer = setTimeout(() => {
-    status.className = "status";
-  }, 4500);
+function getIsoWeekInfo(){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Amsterdam",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));const d=new Date(Date.UTC(Number(v.year),Number(v.month)-1,Number(v.day)));
+  const day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);
+  const year=d.getUTCFullYear(),start=new Date(Date.UTC(year,0,1));
+  return {year,week:Math.ceil((((d-start)/86400000)+1)/7)};
 }
+function extractYouTubeId(value){
+  const input=String(value||"").trim();if(!input)return "";
+  const patterns=[/[?&]v=([A-Za-z0-9_-]{11})/,/youtu\.be\/([A-Za-z0-9_-]{11})/,/youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/,/youtube\.com\/embed\/([A-Za-z0-9_-]{11})/];
+  for(const pattern of patterns){const m=input.match(pattern);if(m&&m[1])return m[1];}
+  return /^[A-Za-z0-9_-]{11}$/.test(input)?input:"";
+}
+function escapeHtml(v=""){return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
+function escapeAttribute(v=""){return escapeHtml(v);}
+function showStatus(message,error=false){status.textContent=message;status.className="status "+(error?"error":"ok");}
+function showPlanStatus(message,error=false){planStatus.textContent=message;planStatus.className="status "+(error?"error":"ok");}
 </script>
 
 </body>
