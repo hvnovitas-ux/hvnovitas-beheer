@@ -185,6 +185,9 @@
     },
     "recreantenPagina": {
       ".read": true
+    },
+    "videoWeekPlans": {
+      ".read": true
     }
   }
 }
