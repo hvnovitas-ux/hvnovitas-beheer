@@ -5,8 +5,18 @@ const content=document.getElementById("videoWeekContent");
 async function loadVideoOfTheWeek(){
   if(!content)return;
   try{
-    const [legacySnap,plansSnap]=await Promise.all([get(ref(db,"videoWeek")),get(ref(db,"videoWeekPlans"))]);
-    const legacy=legacySnap.val()||{},plans=plansSnap.val()||{},info=getIsoWeekInfo();
+    const legacySnap=await get(ref(db,"videoWeek"));
+    const legacy=legacySnap.val()||{};
+    let plans={};
+    try{
+      const plansSnap=await get(ref(db,"videoWeekPlans"));
+      plans=plansSnap.val()||{};
+    }catch(planError){
+      // Keep the existing video visible if Firebase rules for the new planning node
+      // have not yet been published.
+      console.warn("Video planning is nog niet leesbaar; huidige video wordt getoond.",planError);
+    }
+    const info=getIsoWeekInfo();
     const planned=plans[String(info.week)];
     const usePlan=planned&&(planned.repeatAnnual===true||Number(planned.year)===info.year);
     const data=usePlan?planned:legacy;
