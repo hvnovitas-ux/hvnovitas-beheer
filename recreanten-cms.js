@@ -158,6 +158,18 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
       .map(([key]) => [key, DEFAULT_SETTINGS[key]])
   );
 
+  // Ruim de oude formele toelichting op uit eerder opgeslagen CMS-teksten.
+  const oldIntroText = "HV Novitas deelt vanuit de liefde voor handbal de uitnodiging om in beweging te blijven.";
+  const oldMedicalText = "Voor persoonlijk medisch advies kun je terecht bij je huisarts of een andere zorgprofessional.";
+  const welcomingText = "Bij HV Novitas draait het om lekker handballen, samen bewegen en plezier maken. Of je nu beginner bent of na jaren de bal weer oppakt: je bent welkom!";
+  Object.entries(settings).forEach(([key, value]) => {
+    if (typeof value !== "string") return;
+    const cleaned = value.split(oldIntroText).join(welcomingText)
+      .split(oldMedicalText).join("")
+      .replace(/\\n{3,}/g, "\\n\\n").trim();
+    if (cleaned !== value) migrated[key] = cleaned;
+  });
+
   // Migreer ook varianten van de eerdere onderzoekstekst naar de luchtigere neutrale tekst.
   if (settings.healthBody && (settings.healthBody.includes("Deelnemers geven aan dat ze door samen sporten nieuwe mensen ontmoeten") ||
       settings.healthBody === legacyDefaults.healthBody)) {
@@ -186,6 +198,8 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
       merged[key] = value;
     }
   });
+  // Laat eventuele opgeschoonde waarden ook in de CMS-velden zien.
+  Object.entries(migrated).forEach(([key, value]) => { merged[key] = value; });
 
   const form = $("settingsForm");
   Array.from(form.elements).forEach(field => {
