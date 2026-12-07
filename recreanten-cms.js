@@ -166,7 +166,7 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
     if (typeof value !== "string") return;
     const cleaned = value.split(oldIntroText).join(welcomingText)
       .split(oldMedicalText).join("")
-      .replace(/\\n{3,}/g, "\\n\\n").trim();
+      .replace(/\n{3,}/g, "\n\n").trim();
     if (cleaned !== value) migrated[key] = cleaned;
   });
 
