@@ -138,7 +138,6 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
   "healthTitle": "Waarom samen blijven sporten belangrijk is",
   "healthIntro": "Sporten is meer dan bewegen alleen. Het kan ook zorgen voor plezier, sociale contacten en het gevoel ergens bij te horen.",
   "healthBody": "Sporten in een groep doet meer dan je conditie aanspreken. Het biedt structuur, plezier en contact met anderen. Deelnemers geven aan dat ze door samen sporten nieuwe mensen ontmoeten en zich meer verbonden voelen.\n\nOok bij HV Novitas geloven we dat handbal niet hoeft te stoppen zodra competitie niet meer past. In ons recreantenteam draait het om samen bewegen, plezier maken en contact houden. Je doet mee op je eigen niveau, zonder wedstrijddruk.",
-  "healthSourceNote": "Het onderzoek is ingevuld door 492 deelnemers. De gemiddelde leeftijd was 70 jaar; 4% van de respondenten beoefende handbal. De percentages geven de ervaringen van deze deelnemers weer en zijn geen onderzoeksresultaten van HV Novitas.",
   "teamKicker": "RECREANTEN BIJ NOVITAS",
   "teamTitle": "Maar wat doen jullie dan?",
   "teamIntro": "Een heel begrijpelijke vraag. Daarom laten we graag zien hoe onze trainingen eruitzien.",
@@ -160,21 +159,19 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
   );
 
   // Migreer ook varianten van de eerdere onderzoekstekst naar de luchtigere neutrale tekst.
-  if (settings.healthBody && (settings.healthBody.includes("Deelnemers aan " + "Old" + "Stars geven aan") ||
+  if (settings.healthBody && (settings.healthBody.includes("Deelnemers geven aan dat ze door samen sporten nieuwe mensen ontmoeten") ||
       settings.healthBody === legacyDefaults.healthBody)) {
     migrated.healthBody = DEFAULT_SETTINGS.healthBody;
   }
-  if (settings.impactPleasureLabel === "heeft door " + "Old" + "Stars meer plezier in bewegen") {
+  if ((settings.impactPleasureLabel && settings.impactPleasureLabel.includes("heeft door") && settings.impactPleasureLabel.includes("meer plezier in bewegen"))) {
     migrated.impactPleasureLabel = DEFAULT_SETTINGS.impactPleasureLabel;
   }
   if (settings.healthBody && settings.healthBody.startsWith("Uit landelijk onderzoek onder 492 deelnemers aan beweeggroepen blijkt")) {
     migrated.healthBody = DEFAULT_SETTINGS.healthBody;
   }
-  if (settings.healthSourceNote && (settings.healthSourceNote === "Het onderzoek is ingevuld door 492 deelnemers. De gemiddelde leeftijd was 70 jaar. De cijfers geven hun ervaringen weer; het zijn geen onderzoeksresultaten van HV Novitas." || settings.healthSourceNote === "Het onderzoek is ingevuld door 492 deelnemers. De gemiddelde leeftijd was 70 jaar; 4% van de respondenten beoefende handbal. De percentages geven de ervaringen van deze deelnemers weer en zijn geen onderzoeksresultaten van HV Novitas.")) {
-    migrated.healthSourceNote = DEFAULT_SETTINGS.healthSourceNote;
-  }
-  if (settings.healthSourceNote && (settings.healthSourceNote.startsWith("De impactmeting is ingevuld door 492 ") ||
-      settings.healthSourceNote.includes("4% van de respondenten beoefende handbal"))) {
+  if (settings.healthSourceNote && (settings.healthSourceNote.includes("De gemiddelde leeftijd was") ||
+      settings.healthSourceNote.includes("respondenten beoefende handbal") ||
+      settings.healthSourceNote.startsWith("De impactmeting is ingevuld door 492 "))) {
     migrated.healthSourceNote = DEFAULT_SETTINGS.healthSourceNote;
   }
   if (settings.healthBody === "Uit landelijk onderzoek onder 492 deelnemers aan verschillende sport- en beweeggroepen blijkt dat samen sporten veel meer kan opleveren dan alleen bewegen. 94% deed nieuwe contacten op, 85% heeft meer plezier in bewegen, 84% ervaart een betere conditie en 69% voelt zich meer onderdeel van de groep.\n\nDat is ook wat we bij HV Novitas belangrijk vinden: lekker handballen, bewegen en samen plezier maken. Beginners en oud-handballers doen mee op hun eigen niveau. Geen competitie of prestatiedruk, maar leuke oefeningen, samen spelen en vooral veel lol.") {
