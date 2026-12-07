@@ -44,7 +44,7 @@
   <p class="rec-admin-intro"><strong>Openbare pagina:</strong> <a href="https://www.hvnovitas.nl/recreanten.html" target="_blank" rel="noopener">www.hvnovitas.nl/recreanten.html</a></p>
   <section class="section">
     <h1>Recreantenteam beheren</h1>
-    <p class="rec-admin-intro">Beheer de teksten, deskundigen, ervaringen, foto's en video's op de recreantenpagina. Wijzigingen worden direct opgeslagen in Firebase. De pagina is nog niet aan de homepage gekoppeld.</p>
+    <p class="rec-admin-intro">Beheer de teksten, impactcijfers, ervaringen, foto's en video's op de recreantenpagina. Wijzigingen worden direct opgeslagen in Firebase. De pagina is nog niet aan de homepage gekoppeld.</p>
     <div class="rec-admin-note"><strong>Foto's:</strong> kies een afbeelding om deze via de bestaande Novitas-upload te plaatsen, of vul een bestaande afbeeldingslink in. <strong>Video's:</strong> gebruik een YouTube-link of een directe videolink.</div>
     <div id="globalStatus" class="rec-admin-status" role="status" aria-live="polite"></div>
   </section>
@@ -62,10 +62,20 @@
         <div class="rec-admin-field"><label for="introKicker">Kleine kop bij introductie</label><input id="introKicker" name="introKicker"></div>
         <div class="rec-admin-field"><label for="introTitle">Titel bij introductie</label><input id="introTitle" name="introTitle"></div>
         <div class="rec-admin-field full"><label for="introText">Introductietekst</label><textarea id="introText" name="introText"></textarea></div><div class="rec-admin-field"><label for="reason1Title">Kaart 1 - titel</label><input id="reason1Title" name="reason1Title"></div><div class="rec-admin-field"><label for="reason1Text">Kaart 1 - tekst</label><textarea id="reason1Text" name="reason1Text"></textarea></div><div class="rec-admin-field"><label for="reason2Title">Kaart 2 - titel</label><input id="reason2Title" name="reason2Title"></div><div class="rec-admin-field"><label for="reason2Text">Kaart 2 - tekst</label><textarea id="reason2Text" name="reason2Text"></textarea></div><div class="rec-admin-field"><label for="reason3Title">Kaart 3 - titel</label><input id="reason3Title" name="reason3Title"></div><div class="rec-admin-field"><label for="reason3Text">Kaart 3 - tekst</label><textarea id="reason3Text" name="reason3Text"></textarea></div>
-        <div class="rec-admin-field"><label for="healthKicker">Kleine kop gezondheid</label><input id="healthKicker" name="healthKicker"></div>
+        <div class="rec-admin-field full"><label for="healthKicker">Kleine kop gezondheid</label><input id="healthKicker" name="healthKicker"></div>
         <div class="rec-admin-field"><label for="healthTitle">Titel gezondheid</label><input id="healthTitle" name="healthTitle"></div>
         <div class="rec-admin-field full"><label for="healthIntro">Inleiding gezondheid</label><textarea id="healthIntro" name="healthIntro"></textarea></div>
-        <div class="rec-admin-field full"><label for="healthBody">Uitgebreide informatie over bewegen en gezondheid</label><textarea id="healthBody" name="healthBody" rows="6"></textarea><small>Gebruik een lege regel tussen alinea's.</small></div>
+        <div class="rec-admin-field full"><label for="healthBody">Tekst over samen bewegen</label><textarea id="healthBody" name="healthBody" rows="6"></textarea><small>Gebruik een lege regel tussen alinea's.</small></div>
+        <div class="rec-admin-field full"><label>Impactcijfers OldStars 2025</label><small>Deze cijfers komen uit de landelijke impactmeting van het Nationaal Ouderenfonds. Ze zijn geen resultaten van HV Novitas.</small></div>
+        <div class="rec-admin-field"><label for="impactContactsValue">Nieuwe sociale contacten - percentage</label><input id="impactContactsValue" name="impactContactsValue"></div>
+        <div class="rec-admin-field"><label for="impactContactsLabel">Nieuwe sociale contacten - tekst</label><input id="impactContactsLabel" name="impactContactsLabel"></div>
+        <div class="rec-admin-field"><label for="impactPleasureValue">Plezier in bewegen - percentage</label><input id="impactPleasureValue" name="impactPleasureValue"></div>
+        <div class="rec-admin-field"><label for="impactPleasureLabel">Plezier in bewegen - tekst</label><input id="impactPleasureLabel" name="impactPleasureLabel"></div>
+        <div class="rec-admin-field"><label for="impactFitnessValue">Conditie - percentage</label><input id="impactFitnessValue" name="impactFitnessValue"></div>
+        <div class="rec-admin-field"><label for="impactFitnessLabel">Conditie - tekst</label><input id="impactFitnessLabel" name="impactFitnessLabel"></div>
+        <div class="rec-admin-field"><label for="impactBelongingValue">Erbij horen - percentage</label><input id="impactBelongingValue" name="impactBelongingValue"></div>
+        <div class="rec-admin-field"><label for="impactBelongingLabel">Erbij horen - tekst</label><input id="impactBelongingLabel" name="impactBelongingLabel"></div>
+        <div class="rec-admin-field full"><label for="healthSourceNote">Bronvermelding en toelichting</label><textarea id="healthSourceNote" name="healthSourceNote" rows="4"></textarea></div>
         <div class="rec-admin-field"><label for="expertsKicker">Kleine kop deskundigen</label><input id="expertsKicker" name="expertsKicker"></div><div class="rec-admin-field"><label for="expertsTitle">Titel deskundigen</label><input id="expertsTitle" name="expertsTitle"></div>
         <div class="rec-admin-field"><label for="expertsIntro">Intro deskundigen</label><textarea id="expertsIntro" name="expertsIntro"></textarea></div>
         <div class="rec-admin-field"><label for="teamKicker">Kleine kop recreantenteam</label><input id="teamKicker" name="teamKicker"></div>
@@ -87,8 +97,8 @@
   </section>
 
   <section class="rec-admin-section">
-    <h2>Deskundigen aan het woord</h2>
-    <p class="rec-admin-intro">Voeg deskundigen en interviews toe. De bezoeker kan via 'Lees verder' het volledige verhaal openen.</p>
+    <h2>Deskundigen (tijdelijk niet gepubliceerd)</h2>
+    <p class="rec-admin-intro">De deskundigenmodule staat voorlopig niet op de openbare recreantenpagina. Eerder ingevoerde deskundigen en interviews blijven hier bewaard voor eventueel later gebruik.</p>
     <form id="expertForm">
       <input type="hidden" id="expertId">
       <div class="rec-admin-grid">
@@ -149,6 +159,6 @@
   </section>
 </main>
 
-<script type="module" src="recreanten-cms.js?v=20261125-6"></script>
+<script type="module" src="recreanten-cms.js?v=20261207-1"></script>
 </body>
 </html>
