@@ -90,7 +90,7 @@ const DEFAULT_SETTINGS = {
   healthKicker: "LEKKER BEZIG, GOED BEZIG",
   healthTitle: "Samen sporten doet je goed",
   healthIntro: "We merken het zelf tijdens de training: bewegen is leuker samen. En ook landelijk onderzoek laat zien wat samen sporten kan opleveren.",
-  healthBody: "Uit landelijk onderzoek onder 492 deelnemers aan verschillende sport- en beweeggroepen blijkt dat samen sporten veel meer kan opleveren dan alleen bewegen. 94% deed nieuwe contacten op, 85% heeft meer plezier in bewegen, 84% ervaart een betere conditie en 69% voelt zich meer onderdeel van de groep.\n\nDat is ook wat we bij HV Novitas belangrijk vinden: lekker handballen, bewegen en samen plezier maken. Beginners en oud-handballers doen mee op hun eigen niveau. Geen competitie of prestatiedruk, maar leuke oefeningen, samen spelen en vooral veel lol.",
+  healthBody: "Uit landelijk onderzoek onder 492 deelnemers aan verschillende sport- en beweeggroepen blijkt dat samen sporten meer oplevert dan alleen bewegen. Deelnemers noemen vooral nieuwe contacten, meer plezier in bewegen, een betere conditie en het gevoel erbij te horen.\n\nDat is ook wat we bij HV Novitas belangrijk vinden: lekker handballen, bewegen en samen plezier maken. Beginners en oud-handballers doen mee op hun eigen niveau. Geen competitie of prestatiedruk, maar leuke oefeningen, samen spelen en vooral veel lol.",
   impactContactsValue: "94%",
   impactContactsLabel: "doet nieuwe sociale contacten op",
   impactPleasureValue: "85%",
@@ -177,6 +177,10 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
       settings.healthSourceNote.includes("4% van de respondenten beoefende handbal"))) {
     migrated.healthSourceNote = DEFAULT_SETTINGS.healthSourceNote;
   }
+  if (settings.healthBody === "Uit landelijk onderzoek onder 492 deelnemers aan verschillende sport- en beweeggroepen blijkt dat samen sporten veel meer kan opleveren dan alleen bewegen. 94% deed nieuwe contacten op, 85% heeft meer plezier in bewegen, 84% ervaart een betere conditie en 69% voelt zich meer onderdeel van de groep.\n\nDat is ook wat we bij HV Novitas belangrijk vinden: lekker handballen, bewegen en samen plezier maken. Beginners en oud-handballers doen mee op hun eigen niveau. Geen competitie of prestatiedruk, maar leuke oefeningen, samen spelen en vooral veel lol.") {
+    migrated.healthBody = DEFAULT_SETTINGS.healthBody;
+  }
+
 
   // Start met complete standaardteksten en neem bestaande eigen, niet-lege teksten over.
   const merged = { ...DEFAULT_SETTINGS };
