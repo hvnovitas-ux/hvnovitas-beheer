@@ -198,7 +198,7 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
   );
   if (Object.keys(missing).length) {
     update(ref(db, ROOT + "/settings"), { ...missing, updated: Date.now() })
-      .then(() => status("globalStatus", "De OldStars-informatie en impactcijfers zijn ingevuld. Je kunt ze hieronder aanpassen en opslaan."))
+      .then(() => status("globalStatus", "De teksten en onderzoeksgegevens voor de recreantenpagina zijn ingevuld. Je kunt ze hieronder aanpassen en opslaan."))
       .catch(error => {
         console.error("CMS-teksten bijwerken mislukt:", error);
         status("globalStatus", "De teksten zijn in het formulier geladen, maar konden niet in Firebase worden opgeslagen. Controleer de Firebase-rechten.", true);
