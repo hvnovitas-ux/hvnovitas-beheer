@@ -90,7 +90,7 @@ const DEFAULT_SETTINGS = {
   healthKicker: "GEZOND BEWEGEN",
   healthTitle: "Waarom samen blijven sporten belangrijk is",
   healthIntro: "Sporten is meer dan bewegen alleen. Het kan ook zorgen voor plezier, sociale contacten en het gevoel ergens bij te horen.",
-  healthBody: "Sporten in een groep doet meer dan je conditie aanspreken. Het biedt structuur, plezier en contact met anderen. Deelnemers aan OldStars geven aan dat ze door samen sporten nieuwe mensen ontmoeten en zich meer verbonden voelen.\\n\\nOok bij HV Novitas geloven we dat handbal niet hoeft te stoppen zodra competitie niet meer past. In ons recreantenteam draait het om samen bewegen, plezier maken en contact houden. Je doet mee op je eigen niveau, zonder wedstrijddruk.",
+  healthBody: "Sporten in een groep doet meer dan je conditie aanspreken. Het biedt structuur, plezier en contact met anderen. Deelnemers aan OldStars geven aan dat ze door samen sporten nieuwe mensen ontmoeten en zich meer verbonden voelen.\n\nOok bij HV Novitas geloven we dat handbal niet hoeft te stoppen zodra competitie niet meer past. In ons recreantenteam draait het om samen bewegen, plezier maken en contact houden. Je doet mee op je eigen niveau, zonder wedstrijddruk.",
   impactContactsValue: "94%",
   impactContactsLabel: "doet nieuwe sociale contacten op",
   impactPleasureValue: "85%",
@@ -124,7 +124,7 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
   const legacyDefaults = {
     healthTitle: "Waarom blijven sporten belangrijk is",
     healthIntro: "We willen op deze pagina betrouwbare informatie delen over bewegen en gezondheid. Daarom geven we deskundigen de ruimte om hun kennis en ervaring te delen.",
-    healthBody: "Bewegen is belangrijk in iedere levensfase. Hoe je verantwoord actief blijft, verschilt per persoon. Op deze pagina verzamelen we informatie en inzichten van deskundigen, zodat bezoekers zich goed kunnen informeren.\\n\\nHV Novitas deelt vanuit de liefde voor handbal de uitnodiging om in beweging te blijven. Voor persoonlijk medisch advies kun je terecht bij je huisarts of een andere zorgprofessional."
+    healthBody: "Bewegen is belangrijk in iedere levensfase. Hoe je verantwoord actief blijft, verschilt per persoon. Op deze pagina verzamelen we informatie en inzichten van deskundigen, zodat bezoekers zich goed kunnen informeren.\n\nHV Novitas deelt vanuit de liefde voor handbal de uitnodiging om in beweging te blijven. Voor persoonlijk medisch advies kun je terecht bij je huisarts of een andere zorgprofessional."
   };
   const migrated = Object.fromEntries(
     Object.entries(legacyDefaults)
