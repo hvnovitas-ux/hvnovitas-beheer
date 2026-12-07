@@ -88,12 +88,18 @@ const DEFAULT_SETTINGS = {
   reason3Title: "Blijf handballen",
   reason3Text: "Geen competitieverplichting, maar wel de bal, het samenspel en het plezier.",
   healthKicker: "GEZOND BEWEGEN",
-  healthTitle: "Waarom blijven sporten belangrijk is",
-  healthIntro: "We willen op deze pagina betrouwbare informatie delen over bewegen en gezondheid. Daarom geven we deskundigen de ruimte om hun kennis en ervaring te delen.",
-  healthBody: "Bewegen is belangrijk in iedere levensfase. Hoe je verantwoord actief blijft, verschilt per persoon. Op deze pagina verzamelen we informatie en inzichten van deskundigen, zodat bezoekers zich goed kunnen informeren.\n\nHV Novitas deelt vanuit de liefde voor handbal de uitnodiging om in beweging te blijven. Voor persoonlijk medisch advies kun je terecht bij je huisarts of een andere zorgprofessional.",
-  expertsKicker: "KENNIS EN ERVARING",
-  expertsTitle: "Deskundigen aan het woord",
-  expertsIntro: "Fysiotherapeuten, beweegdeskundigen en andere professionals delen hier hun kennis over bewegen, gezondheid en actief blijven.",
+  healthTitle: "Waarom samen blijven sporten belangrijk is",
+  healthIntro: "Sporten is meer dan bewegen alleen. Het kan ook zorgen voor plezier, sociale contacten en het gevoel ergens bij te horen.",
+  healthBody: "Sporten in een groep doet meer dan je conditie aanspreken. Het biedt structuur, plezier en contact met anderen. Deelnemers aan OldStars geven aan dat ze door samen sporten nieuwe mensen ontmoeten en zich meer verbonden voelen.\\n\\nOok bij HV Novitas geloven we dat handbal niet hoeft te stoppen zodra competitie niet meer past. In ons recreantenteam draait het om samen bewegen, plezier maken en contact houden. Je doet mee op je eigen niveau, zonder wedstrijddruk.",
+  impactContactsValue: "94%",
+  impactContactsLabel: "doet nieuwe sociale contacten op",
+  impactPleasureValue: "85%",
+  impactPleasureLabel: "heeft door OldStars meer plezier in bewegen",
+  impactFitnessValue: "84%",
+  impactFitnessLabel: "ervaart een verbeterde conditie",
+  impactBelongingValue: "69%",
+  impactBelongingLabel: "heeft meer het gevoel erbij te horen",
+  healthSourceNote: "De impactmeting is ingevuld door 492 OldStars-deelnemers. De gemiddelde leeftijd was 70 jaar; 4% van de respondenten beoefende handbal. Dit zijn landelijke ervaringen van OldStars-deelnemers en geen onderzoeksresultaten van HV Novitas. OldStars Sport is een erkende interventie voor thuiswonende, zelfredzame senioren van 65 jaar en ouder.",
   teamKicker: "RECREANTEN BIJ NOVITAS",
   teamTitle: "Maar wat doen jullie dan?",
   teamIntro: "Een heel begrijpelijke vraag. Daarom laten we graag zien hoe onze trainingen eruitzien.",
@@ -113,11 +119,23 @@ const DEFAULT_SETTINGS = {
 onValue(ref(db, ROOT + "/settings"), snapshot => {
   const settings = snapshot.val() || {};
 
-  // Start met de complete voorbeeldteksten en neem alleen niet-lege waarden uit Firebase over.
-  // Zo kunnen lege velden in de database de standaardteksten niet wissen.
+  // Vervang uitsluitend de oude, ongewijzigde standaardteksten door de nieuwe inhoud.
+  // Eigen teksten die in het CMS zijn aangepast, blijven behouden.
+  const legacyDefaults = {
+    healthTitle: "Waarom blijven sporten belangrijk is",
+    healthIntro: "We willen op deze pagina betrouwbare informatie delen over bewegen en gezondheid. Daarom geven we deskundigen de ruimte om hun kennis en ervaring te delen.",
+    healthBody: "Bewegen is belangrijk in iedere levensfase. Hoe je verantwoord actief blijft, verschilt per persoon. Op deze pagina verzamelen we informatie en inzichten van deskundigen, zodat bezoekers zich goed kunnen informeren.\\n\\nHV Novitas deelt vanuit de liefde voor handbal de uitnodiging om in beweging te blijven. Voor persoonlijk medisch advies kun je terecht bij je huisarts of een andere zorgprofessional."
+  };
+  const migrated = Object.fromEntries(
+    Object.entries(legacyDefaults)
+      .filter(([key, oldValue]) => settings[key] === oldValue)
+      .map(([key]) => [key, DEFAULT_SETTINGS[key]])
+  );
+
+  // Start met complete standaardteksten en neem bestaande eigen, niet-lege teksten over.
   const merged = { ...DEFAULT_SETTINGS };
   Object.entries(settings).forEach(([key, value]) => {
-    if (value !== null && value !== undefined && String(value).trim() !== "") {
+    if (value !== null && value !== undefined && String(value).trim() !== "" && !Object.prototype.hasOwnProperty.call(migrated, key)) {
       merged[key] = value;
     }
   });
@@ -129,23 +147,25 @@ onValue(ref(db, ROOT + "/settings"), snapshot => {
     }
   });
 
-  // Sla ontbrekende of lege standaardvelden apart op; het formulier wordt daar niet op laten wachten.
+  // Vul nieuwe impactvelden automatisch aan en migreer alleen de bekende oude standaardteksten.
   const missing = Object.fromEntries(
     Object.entries(DEFAULT_SETTINGS).filter(([key]) =>
+      Object.prototype.hasOwnProperty.call(migrated, key) ||
       !Object.prototype.hasOwnProperty.call(settings, key) ||
       settings[key] === null ||
       String(settings[key]).trim() === ""
-    )
+    ).map(([key]) => [key, migrated[key] ?? DEFAULT_SETTINGS[key]])
   );
   if (Object.keys(missing).length) {
     update(ref(db, ROOT + "/settings"), { ...missing, updated: Date.now() })
-      .then(() => status("globalStatus", "De standaardteksten zijn ingevuld. Je kunt ze hieronder aanpassen en opslaan."))
+      .then(() => status("globalStatus", "De OldStars-informatie en impactcijfers zijn ingevuld. Je kunt ze hieronder aanpassen en opslaan."))
       .catch(error => {
-        console.error("Standaardteksten invullen mislukt:", error);
+        console.error("CMS-teksten bijwerken mislukt:", error);
         status("globalStatus", "De teksten zijn in het formulier geladen, maar konden niet in Firebase worden opgeslagen. Controleer de Firebase-rechten.", true);
       });
   }
 });
+
 
 $("settingsForm").addEventListener("submit", async event => {
   event.preventDefault();
