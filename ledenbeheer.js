@@ -234,6 +234,39 @@ function getMembershipDuration(startISO, endDate = new Date()) {
   return { years, months, days };
 }
 
+function getTotalMembershipDuration(member, endDate = new Date(), yearsToSubtract = 0) {
+  const today = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+  const periods = membershipPeriods(member);
+  let totalDays = 0;
+
+  for (const period of periods) {
+    const start = localDateFromISO(period.start);
+    if (!start) continue;
+    const periodEnd = period.end && validISODate(period.end)
+      ? localDateFromISO(period.end)
+      : (period.active === false ? null : today);
+    if (!periodEnd || start > periodEnd) continue;
+    totalDays += Math.floor((periodEnd.getTime() - start.getTime()) / 86400000);
+  }
+
+  if (!periods.length && validISODate(member.lidSinds)) {
+    const start = localDateFromISO(member.lidSinds);
+    const end = member.endDate && validISODate(member.endDate)
+      ? localDateFromISO(member.endDate)
+      : (member.active === false ? null : today);
+    if (start && end && start <= end) totalDays += Math.floor((end.getTime() - start.getTime()) / 86400000);
+  }
+
+  // Zet de opgetelde lidmaatschapsdagen om naar kalenderjaren, maanden en dagen.
+  const base = new Date(2000, 0, 1);
+  base.setDate(base.getDate() + totalDays);
+  let years = base.getFullYear() - 2000;
+  let months = base.getMonth();
+  let days = base.getDate() - 1;
+  years = Math.max(0, years - yearsToSubtract);
+  return { years, months, days };
+}
+
 function formatMembershipDuration(duration) {
   if (!duration) return "—";
   const parts = [];
@@ -315,7 +348,13 @@ function renderLongevityRanking() {
   });
 
   const eligible = rankingMembers
-    .filter((member) => validISODate(member.durationStartDate || member.rankingDate) && (member.durationStartDate || member.rankingDate) <= cutoffISO)
+    .map((member) => {
+      const yearsToSubtract = member.durationStartDate && member.rankingDate
+        ? Math.max(0, new Date(member.durationStartDate + "T00:00:00").getFullYear() - new Date(member.rankingDate + "T00:00:00").getFullYear())
+        : 0;
+      return { ...member, totalDuration: getTotalMembershipDuration(member, today, yearsToSubtract) };
+    })
+    .filter((member) => member.totalDuration && member.totalDuration.years >= 8)
     .sort((a, b) => {
       const dateOrder = (a.durationStartDate || a.rankingDate).localeCompare(b.durationStartDate || b.rankingDate);
       if (dateOrder) return dateOrder;
@@ -336,7 +375,7 @@ function renderLongevityRanking() {
 
   // Geen Top 10-limiet: de nummering loopt door voor ieder lid dat aan de voorwaarde voldoet.
   body.innerHTML = eligible.map((member, index) => {
-    const duration = getMembershipDuration(member.durationStartDate || member.rankingDate, today);
+    const duration = member.totalDuration || getMembershipDuration(member.durationStartDate || member.rankingDate, today);
     return `<tr><td class="rank-cell">${index + 1}</td><td><strong>${escapeHtml(member.naam)}</strong></td><td>${escapeHtml(formatDate(member.rankingDate))}</td><td><strong>${escapeHtml(formatMembershipDuration(duration))}</strong></td></tr>`;
   }).join("");
   countLabel.textContent = `${eligible.length} ${eligible.length === 1 ? "lid" : "leden"} met minimaal 8 jaar lidmaatschap.`;
