@@ -374,8 +374,14 @@ function renderLongevityRanking() {
     })
     .filter((member) => member.totalDuration && member.totalDuration.years >= 8)
     .sort((a, b) => {
-      const dateOrder = (a.durationStartDate || a.rankingDate).localeCompare(b.durationStartDate || b.rankingDate);
-      if (dateOrder) return dateOrder;
+      // Rangschik op werkelijk opgebouwde lidmaatschapsduur, langste duur eerst.
+      // De oorspronkelijke startdatum blijft zichtbaar in de tabel, maar bepaalt niet de positie.
+      const durationOrder =
+        (b.totalDuration.years - a.totalDuration.years) ||
+        (b.totalDuration.months - a.totalDuration.months) ||
+        (b.totalDuration.days - a.totalDuration.days);
+      if (durationOrder) return durationOrder;
+
       const priority = (member) => {
         const name = normalize(member.naam);
         if (name === "patricia bel") return 0;
