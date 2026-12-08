@@ -116,13 +116,33 @@ function currentRecords() {
   return Object.entries(members).map(([key, value]) => ({ key, ...(value || {}) })).filter((item) => item.naam);
 }
 
+function membershipPeriods(member) {
+  if (Array.isArray(member.membershipPeriods) && member.membershipPeriods.length) {
+    return member.membershipPeriods.filter((period) => validISODate(period.start));
+  }
+  return validISODate(member.lidSinds)
+    ? [{ start: member.lidSinds, end: member.endDate || null, active: member.active !== false }]
+    : [];
+}
+
 function isCurrentMember(member) {
   // Erwin Bel hoort als oprichter bij de actieve leden; zijn ranglijstvermelding is ook aan 09-05-2012 gekoppeld.
   if (normalize(member.naam) === "erwin bel") {
-    return validISODate(member.lidSinds) && member.lidSinds >= HISTORICAL_START_DATE;
+    return membershipPeriods(member).length > 0;
   }
-  // Alleen records met een echte aanmelddatum vanaf de start van Novitas tellen mee.
-  return member.active !== false && validISODate(member.lidSinds) && member.lidSinds >= HISTORICAL_START_DATE;
+  const periods = membershipPeriods(member);
+  return periods.some((period) => period.active !== false && !period.end && period.start >= HISTORICAL_START_DATE) ||
+    (!periods.length && member.active !== false && validISODate(member.lidSinds) && member.lidSinds >= HISTORICAL_START_DATE);
+}
+
+function formatMembershipPeriods(member) {
+  const periods = membershipPeriods(member);
+  if (!periods.length) return "Geen datum";
+  return periods.map((period, index) => {
+    const start = formatDate(period.start);
+    const end = period.end ? ` t/m ${formatDate(period.end)}` : (period.active === false ? "" : " · actief");
+    return `Periode ${index + 1}: ${start}${end}`;
+  }).join("<br>");
 }
 
 function renderDashboard() {
@@ -130,8 +150,10 @@ function renderDashboard() {
   const active = records.filter(isCurrentMember);
   const inactive = records.filter((member) => !isCurrentMember(member));
   const year = new Date().getFullYear();
-  const datedRecords = records.filter((member) => validISODate(member.lidSinds) && member.lidSinds >= HISTORICAL_START_DATE);
-  const joinedThisYear = datedRecords.filter((member) => Number(member.lidSinds.slice(0, 4)) === year).length;
+  const datedPeriods = records.flatMap((member) => membershipPeriods(member)
+    .filter((period) => period.start >= HISTORICAL_START_DATE)
+    .map((period) => ({ member, period })));
+  const joinedThisYear = datedPeriods.filter(({ period }) => Number(period.start.slice(0, 4)) === year).length;
 
   el("activeCount").textContent = String(active.length);
   el("inactiveCount").textContent = String(inactive.length);
@@ -143,18 +165,18 @@ function renderDashboard() {
   // Dezelfde persoon kan meerdere aanmeldingen hebben, bijvoorbeeld na een terugkeer.
   const counts = new Map();
   const firstMembershipByPerson = new Map();
-  for (const member of datedRecords) {
-    const y = Number(member.lidSinds.slice(0, 4));
+  for (const { member, period } of datedPeriods) {
+    const y = Number(period.start.slice(0, 4));
     counts.set(y, (counts.get(y) || 0) + 1);
     const personKey = canonicalPersonKey(member.naam);
     if (!personKey) continue;
     const previous = firstMembershipByPerson.get(personKey);
-    if (!previous || member.lidSinds < previous.date) {
-      firstMembershipByPerson.set(personKey, { name: member.naam, date: member.lidSinds });
+    if (!previous || period.start < previous.date) {
+      firstMembershipByPerson.set(personKey, { name: member.naam, date: period.start });
     }
   }
 
-  if (!datedRecords.length) {
+  if (!datedPeriods.length) {
     el("everCount").textContent = "0";
     el("annualChart").innerHTML = '<p class="muted">Nog geen ledengegevens. Importeer eerst de volledige ledenhistorie.</p>';
     el("cumulativeChart").innerHTML = '<p class="muted">Nog geen ledengegevens.</p>';
@@ -463,20 +485,52 @@ el("membersTableBody").addEventListener("click", async (event) => {
   } else if (button.dataset.action === "deactivate") {
     if (!confirm(`Meld ${record.naam || "dit lid"} af? Het record blijft bewaard in de historie.`)) return;
     try {
-      await update(ref(db, `${DB_PATH}/${key}`), { active: false, endDate: todayISO(), deactivatedManually: true, updatedAt: Date.now(), updatedBy: user?.email || "CMS" });
-      showNotice(`${record.naam} is afgemeld. De historische aanmelding blijft in de grafiek staan.`);
+      const periods = membershipPeriods(record);
+      const last = periods[periods.length - 1];
+      if (last && last.active !== false && !last.end) {
+        last.end = todayISO();
+        last.active = false;
+      }
+      await update(ref(db, `${DB_PATH}/${key}`), {
+        membershipPeriods: periods,
+        active: false,
+        endDate: todayISO(),
+        deactivatedManually: true,
+        updatedAt: Date.now(),
+        updatedBy: user?.email || "CMS"
+      });
+      showNotice(`${record.naam} is afgemeld. De periode is afgesloten en blijft bewaard.`);
     } catch (error) {
       console.error(error);
       showNotice("Afmelden is niet gelukt.", "error");
     }
-  } else if (button.dataset.action === "reactivate") {
-    if (!confirm(`Wil je ${record.naam || "dit lid"} weer als actief registreren?`)) return;
+  } else if (button.dataset.action === "newPeriod") {
+    const start = prompt(`Startdatum van de nieuwe lidmaatschapsperiode voor ${record.naam} (jjjj-mm-dd):`, todayISO());
+    if (start === null) return;
+    if (!validISODate(start) || start < HISTORICAL_START_DATE || start > todayISO()) {
+      showNotice("Vul een geldige startdatum in vanaf 2012 en niet later dan vandaag.", "error");
+      return;
+    }
+    const periods = membershipPeriods(record);
+    if (periods.some((period) => period.active !== false && !period.end)) {
+      showNotice("Dit lid heeft al een actieve lidmaatschapsperiode.", "error");
+      return;
+    }
+    if (!confirm(`Nieuwe periode voor ${record.naam} toevoegen vanaf ${formatDate(start)}? De eerdere periodes blijven behouden.`)) return;
     try {
-      await update(ref(db, `${DB_PATH}/${key}`), { active: true, endDate: null, deactivatedManually: false, updatedAt: Date.now(), updatedBy: user?.email || "CMS" });
-      showNotice(`${record.naam} is weer als actief lid geregistreerd.`);
+      periods.push({ start, end: null, active: true });
+      await update(ref(db, `${DB_PATH}/${key}`), {
+        membershipPeriods: periods,
+        active: true,
+        endDate: null,
+        deactivatedManually: false,
+        updatedAt: Date.now(),
+        updatedBy: user?.email || "CMS"
+      });
+      showNotice(`Nieuwe lidmaatschapsperiode voor ${record.naam} opgeslagen.`);
     } catch (error) {
       console.error(error);
-      showNotice("Opnieuw activeren is niet gelukt.", "error");
+      showNotice("De nieuwe periode kon niet worden opgeslagen.", "error");
     }
   }
 });
@@ -509,10 +563,10 @@ function renderMemberList() {
       const active = isCurrentMember(m);
       const action = active
         ? `<button type="button" class="button button-action button-stop" data-action="deactivate" data-key="${escapeHtml(m.key)}">Afmelden</button>`
-        : `<button type="button" class="button button-action button-restore" data-action="reactivate" data-key="${escapeHtml(m.key)}">Actief maken</button>`;
+        : `<button type="button" class="button button-action button-restore" data-action="newPeriod" data-key="${escapeHtml(m.key)}">Nieuwe periode</button>`;
       const nhv = nhvCategoryForBirthDate(m.geboorteDatum, Number(el("seasonFilter")?.value) || currentSeasonStartYear());
       const nhvText = nhv.birthYear ? `${nhv.birthYear} · ${nhv.category}` : "Vul geboortedatum in";
-      return `<tr><td>${escapeHtml(m.nummer || "—")}</td><td><strong>${escapeHtml(m.naam || "")}</strong></td><td><input id="memberEmail-${escapeHtml(m.key)}" class="email-input" type="email" required maxlength="254" aria-label="E-mailadres ${escapeHtml(m.naam || "")}" value="${escapeHtml(m.email || "")}" placeholder="naam@voorbeeld.nl"><button type="button" class="button button-action button-secondary" data-action="saveEmail" data-key="${escapeHtml(m.key)}">Opslaan</button></td><td>${escapeHtml(formatDate(m.lidSinds))}</td><td><input id="birthDate-${escapeHtml(m.key)}" class="birth-date-input" type="date" aria-label="Geboortedatum ${escapeHtml(m.naam || "")}" value="${escapeHtml(validISODate(m.geboorteDatum) ? m.geboorteDatum : "")}" max="${todayISO()}"><button type="button" class="button button-action button-secondary" data-action="saveBirthDate" data-key="${escapeHtml(m.key)}">Opslaan</button></td><td><span class="age-category">${escapeHtml(nhvText)}</span></td><td>${escapeHtml(m.categorie || "—")}</td><td><span class="pill ${active ? "pill-new" : "pill-inactive"}">${active ? "Actief" : "Niet actief"}</span></td><td>${action}</td></tr>`;
+      return `<tr><td>${escapeHtml(m.nummer || "—")}</td><td><strong>${escapeHtml(m.naam || "")}</strong></td><td><input id="memberEmail-${escapeHtml(m.key)}" class="email-input" type="email" required maxlength="254" aria-label="E-mailadres ${escapeHtml(m.naam || "")}" value="${escapeHtml(m.email || "")}" placeholder="naam@voorbeeld.nl"><button type="button" class="button button-action button-secondary" data-action="saveEmail" data-key="${escapeHtml(m.key)}">Opslaan</button></td><td>${formatMembershipPeriods(m)}</td><td><input id="birthDate-${escapeHtml(m.key)}" class="birth-date-input" type="date" aria-label="Geboortedatum ${escapeHtml(m.naam || "")}" value="${escapeHtml(validISODate(m.geboorteDatum) ? m.geboorteDatum : "")}" max="${todayISO()}"><button type="button" class="button button-action button-secondary" data-action="saveBirthDate" data-key="${escapeHtml(m.key)}">Opslaan</button></td><td><span class="age-category">${escapeHtml(nhvText)}</span></td><td>${escapeHtml(m.categorie || "—")}</td><td><span class="pill ${active ? "pill-new" : "pill-inactive"}">${active ? "Actief" : "Niet actief"}</span></td><td>${action}</td></tr>`;
     }).join("");
   }
   el("memberListCount").textContent = `${list.length} ${list.length === 1 ? "record" : "records"} getoond.`;
