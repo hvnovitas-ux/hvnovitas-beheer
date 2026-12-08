@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ledenadministratie - HV Novitas</title>
-  <link rel="stylesheet" href="ledenbeheer.css?v=20261018-nhv-seizoen-2">
+  <link rel="stylesheet" href="ledenbeheer.css?v=20261208-perioden-1">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -90,7 +90,7 @@
       </div>
       <div class="table-wrap">
         <table class="data-table longevity-table">
-          <thead><tr><th>Rang</th><th>Naam</th><th>Lid sinds</th><th>Hoelang lid</th></tr></thead>
+          <thead><tr><th>Rang</th><th>Naam</th><th>Lidmaatschapsperiodes</th><th>Hoelang lid</th></tr></thead>
           <tbody id="longevityTableBody"><tr><td colspan="4" class="empty-cell">Leden laden...</td></tr></tbody>
         </table>
       </div>
@@ -100,7 +100,7 @@
     <section class="two-columns">
       <section class="panel">
         <h2>Lid handmatig toevoegen</h2>
-        <p class="muted">Gebruik dit wanneer iemand tussentijds lid wordt. Een aanmelddatum is verplicht voor de telling.</p>
+        <p class="muted">Gebruik dit voor een nieuw persoon. Is iemand eerder lid geweest? Zoek die persoon in de ledenlijst en kies ‘Nieuwe periode’. Zo blijft alles bij één persoonsrecord.</p>
         <form id="memberForm">
           <div class="field">
             <label for="memberNumber">Lidnummer (optioneel)</label>
@@ -200,6 +200,6 @@
 
     <footer class="footer">HV Novitas · Ledenadministratie · Excel-bestanden worden in deze browser ingelezen.</footer>
   </main>
-  <script type="module" src="ledenbeheer.js?v=20261018-nhv-seizoen-2"></script>
+  <script type="module" src="ledenbeheer.js?v=20261208-perioden-1"></script>
 </body>
 </html>
