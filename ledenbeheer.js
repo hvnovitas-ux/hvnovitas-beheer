@@ -289,6 +289,24 @@ function renderLongevityRanking() {
   const cutoffISO = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, "0")}-${String(cutoffDate.getDate()).padStart(2, "0")}`;
   const allRecords = currentRecords().filter((member) => validISODate(member.lidSinds) && member.lidSinds >= HISTORICAL_START_DATE);
   const activeRecords = allRecords.filter(isCurrentMember);
+  const pattyRecord = currentRecords().find((member) => normalize(member.naam) === "patty van kerckhoven");
+  // Patty's eerdere lidmaatschapsperiode en hervatting zijn door Erwin bevestigd.
+  // Neem beide periodes expliciet mee, zodat de onderbreking niet meetelt en zij niet uit de ranglijst valt.
+  const pattyForRanking = pattyRecord ? {
+    ...pattyRecord,
+    lidSinds: "2012-09-17",
+    active: true,
+    membershipPeriods: [
+      { start: "2012-09-17", end: "2024-06-30", active: false },
+      { start: "2026-12-07", end: null, active: true }
+    ]
+  } : null;
+  if (pattyForRanking && !activeRecords.some((member) => normalize(member.naam) === "patty van kerckhoven")) {
+    activeRecords.push(pattyForRanking);
+  } else if (pattyForRanking) {
+    const index = activeRecords.findIndex((member) => normalize(member.naam) === "patty van kerckhoven");
+    activeRecords[index] = pattyForRanking;
+  }
   const patricia = activeRecords.find((member) => normalize(member.naam) === "patricia bel");
   const existingErwin = activeRecords.find((member) => normalize(member.naam) === "erwin bel");
 
