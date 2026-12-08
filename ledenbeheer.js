@@ -896,17 +896,22 @@ el("applyImportButton").addEventListener("click", async () => {
         const incoming = item.incoming;
         const memberRef = push(ledenRef);
         // Bewaar eerder handmatig ingevoerde geboortedata bij een historische herimport.
-        const previousBirthDate = currentRecords().find((record) =>
-          incoming.nummer && normalize(record.nummer) === normalize(incoming.nummer) && validISODate(record.geboorteDatum)
-        )?.geboorteDatum || currentRecords().find((record) =>
-          canonicalPersonKey(record.naam) === canonicalPersonKey(incoming.naam) && validISODate(record.geboorteDatum)
-        )?.geboorteDatum || "";
+        const previousRecord = currentRecords().find((record) =>
+          incoming.nummer && normalize(record.nummer) === normalize(incoming.nummer)
+        ) || currentRecords().find((record) =>
+          canonicalPersonKey(record.naam) === canonicalPersonKey(incoming.naam)
+        );
+        const previousBirthDate = previousRecord?.geboorteDatum && validISODate(previousRecord.geboorteDatum)
+          ? previousRecord.geboorteDatum : "";
+        const previousMembershipPeriods = Array.isArray(previousRecord?.membershipPeriods)
+          ? previousRecord.membershipPeriods : null;
         replacementData[memberRef.key] = {
           nummer: incoming.nummer,
           naam: incoming.naam,
           lidSinds: incoming.lidSinds,
           categorie: incoming.categorie,
           geboorteDatum: incoming.geboorteDatum || previousBirthDate,
+          ...(previousMembershipPeriods ? { membershipPeriods: previousMembershipPeriods } : {}),
           active: incoming.sourceActive,
           endDate: null,
           deactivatedManually: false,
@@ -1036,8 +1041,8 @@ el("applyImportButton").addEventListener("click", async () => {
 
 el("exportButton").addEventListener("click", () => {
   const records = currentRecords().sort((a, b) => normalize(a.naam).localeCompare(normalize(b.naam), "nl"));
-  const rows = [["Lidnummer", "Naam", "Lid per", "Geboortedatum", "Categorie", "Actief", "Afmelddatum", "Bron"]];
-  for (const m of records) rows.push([m.nummer || "", m.naam || "", m.lidSinds || "", m.geboorteDatum || "", m.categorie || "", isCurrentMember(m) ? "Ja" : "Nee", m.endDate || "", m.source || ""]);
+  const rows = [["Lidnummer", "Naam", "Lidmaatschapsperiodes", "Geboortedatum", "Categorie", "Actief", "Bron"]];
+  for (const m of records) rows.push([m.nummer || "", m.naam || "", membershipPeriods(m).map((period, index) => `Periode ${index + 1}: ${period.start}${period.end ? ` t/m ${period.end}` : ""}`).join(" | "), m.geboorteDatum || "", m.categorie || "", isCurrentMember(m) ? "Ja" : "Nee", m.source || ""]);
   const csv = "\uFEFF" + rows.map((row) => row.map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
