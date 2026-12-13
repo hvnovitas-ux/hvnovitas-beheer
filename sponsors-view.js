@@ -246,6 +246,15 @@ function startSlider() {
 
 onValue(ref(db, "sponsors/_displaySettings/christmasDecorations"), snapshot => {
     const enabled = snapshot.val() === true;
+
+    // Geef de homepage dezelfde instelling door voor sneeuw op de zwarte achtergrond.
+    if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+            type: "hvnovitas-sponsor-holiday",
+            enabled
+        }, "https://www.hvnovitas.nl");
+    }
+
     if (enabled !== christmasDecorationsEnabled) {
         christmasDecorationsEnabled = enabled;
         renderSlider();
