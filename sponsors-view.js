@@ -120,7 +120,7 @@ function buildSponsorItems() {
         for (let figure = 0; figure < figureCount; figure++) {
             const sponsorIndex = Math.min(
                 sponsorList.length - 1,
-                Math.max(0, Math.round(((figure + 1) * sponsorList.length) / (figureCount + 1)) - 1)
+                Math.max(0, Math.floor(((figure + 0.5) * sponsorList.length) / figureCount))
             );
             decorationsAfter.set(sponsorIndex, figure);
         }
