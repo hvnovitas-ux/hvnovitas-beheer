@@ -123,6 +123,44 @@ function setStatus(id, message, type = "") {
   element.className = "status" + (type ? " " + type : "");
 }
 
+const CHRISTMAS_DECORATIONS_PATH = "sponsors/_displaySettings/christmasDecorations";
+const christmasDecorationsToggle = byId("christmasDecorationsToggle");
+
+onValue(ref(db, CHRISTMAS_DECORATIONS_PATH), snapshot => {
+  const enabled = snapshot.val() === true;
+  christmasDecorationsToggle.checked = enabled;
+  christmasDecorationsToggle.disabled = false;
+  setStatus(
+    "christmasDecorationsStatus",
+    enabled ? "Kerstfiguren staan aan op de homepage." : "Kerstfiguren staan uit op de homepage.",
+    "success"
+  );
+}, error => {
+  console.error("Instelling feestdagenversiering laden mislukt:", error);
+  christmasDecorationsToggle.disabled = true;
+  setStatus("christmasDecorationsStatus", "De instelling kon niet worden geladen.", "error");
+});
+
+christmasDecorationsToggle.addEventListener("change", async () => {
+  const enabled = christmasDecorationsToggle.checked;
+  christmasDecorationsToggle.disabled = true;
+  setStatus("christmasDecorationsStatus", "Instelling wordt opgeslagen…");
+  try {
+    await set(ref(db, CHRISTMAS_DECORATIONS_PATH), enabled);
+    setStatus(
+      "christmasDecorationsStatus",
+      enabled ? "Kerstfiguren staan aan op de homepage." : "Kerstfiguren staan uit op de homepage.",
+      "success"
+    );
+  } catch (error) {
+    console.error("Instelling feestdagenversiering opslaan mislukt:", error);
+    christmasDecorationsToggle.checked = !enabled;
+    setStatus("christmasDecorationsStatus", "Opslaan is niet gelukt. Probeer het opnieuw.", "error");
+  } finally {
+    christmasDecorationsToggle.disabled = false;
+  }
+});
+
 async function uploadImage(file) {
   if (!file) return "";
   if (!file.type.startsWith("image/")) throw new Error("Kies een afbeeldingsbestand.");
@@ -219,7 +257,7 @@ byId("saveSponsor").addEventListener("click", async () => {
 
 function renderSponsors(data) {
   sponsorCache = data || {};
-  const items = Object.entries(sponsorCache).filter(([id]) => id !== "_events" && id !== "_pageContent");
+  const items = Object.entries(sponsorCache).filter(([id]) => !["_events", "_pageContent", "_displaySettings"].includes(id));
   if (!items.length) {
     sponsorList.innerHTML = '<p class="loading">Er zijn nog geen sponsoren toegevoegd.</p>';
     return;
