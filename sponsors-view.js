@@ -252,7 +252,7 @@ onValue(ref(db, "sponsors/_displaySettings/christmasDecorations"), snapshot => {
         window.parent.postMessage({
             type: "hvnovitas-sponsor-holiday",
             enabled
-        }, "https://www.hvnovitas.nl");
+        }, "*");
     }
 
     if (enabled !== christmasDecorationsEnabled) {
