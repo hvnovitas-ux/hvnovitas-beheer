@@ -159,7 +159,7 @@ async function loadSponsors() {
                 name: sponsor?.name || "Sponsor",
                 active: sponsor?.active !== false
             }))
-            .filter(sponsor => sponsor.imageUrl);
+            .filter(sponsor => sponsor.active && sponsor.imageUrl);
 
         renderSlider();
     } catch (error) {
