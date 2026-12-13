@@ -87,11 +87,11 @@ body {
 }
 
 
-/* Feestdagenfiguren: onderdeel van de sponsorschuif, nooit over sponsorlogo's heen. */
+/* Sfeervolle klassieke kerstillustraties tussen de sponsorlogo's. */
 .christmas-character {
     flex: 0 0 auto;
-    width: 140px;
-    height: 100px;
+    width: 148px;
+    height: 106px;
     margin-right: 28px;
     display: flex;
     align-items: center;
@@ -99,36 +99,51 @@ body {
     overflow: visible;
     pointer-events: none;
     position: relative;
+    isolation: isolate;
+}
+
+.christmas-character::before {
+    content: "";
+    position: absolute;
+    width: 90px;
+    height: 70px;
+    left: 50%;
+    top: 54%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(246, 190, 96, .24), rgba(246, 190, 96, 0) 72%);
+    filter: blur(7px);
+    z-index: -1;
 }
 
 .christmas-character svg {
     display: block;
-    width: 116px;
-    height: 96px;
+    width: 132px;
+    height: 108px;
     overflow: visible;
-    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .13));
-    transform-origin: 50% 85%;
-    animation: novitasChristmasBob 2.8s ease-in-out infinite;
+    filter: drop-shadow(0 4px 5px rgba(24, 15, 8, .22));
+    transform-origin: 50% 88%;
+    animation: novitasChristmasBob 4.2s ease-in-out infinite;
 }
 
-.christmas-character--reindeer svg { animation-delay: -.6s; }
-.christmas-character--snowman svg { animation-delay: -1.2s; }
-.christmas-character--elf svg { animation-delay: -1.8s; }
+.christmas-character--reindeer svg { animation-delay: -.9s; }
+.christmas-character--snowman svg { animation-delay: -1.8s; }
+.christmas-character--nutcracker svg { animation-delay: -2.7s; }
 
 @keyframes novitasChristmasBob {
-    0%, 100% { transform: translateY(2px) rotate(-2deg); }
-    50% { transform: translateY(-5px) rotate(2deg); }
+    0%, 100% { transform: translateY(1px) rotate(-1deg); }
+    50% { transform: translateY(-3px) rotate(1deg); }
 }
 
 @media (max-width: 600px) {
     .christmas-character {
-        width: 112px;
-        height: 85px;
+        width: 120px;
+        height: 88px;
         margin-right: 20px;
     }
     .christmas-character svg {
-        width: 100px;
-        height: 82px;
+        width: 108px;
+        height: 88px;
     }
 }
 
