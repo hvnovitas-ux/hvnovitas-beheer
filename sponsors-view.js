@@ -223,7 +223,7 @@ function playJingleBells(button) {
                 jingleBellsAudio.pause();
                 button.classList.remove("is-playing");
                 jingleBellsStopTimer = null;
-            }, 20000);
+            }, 24000);
         }).catch(error => {
             button.classList.remove("is-playing");
             console.error("Jingle Bells kon niet worden afgespeeld:", error);
