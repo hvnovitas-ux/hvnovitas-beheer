@@ -150,3 +150,42 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .christmas-character svg { animation: none; }
 }
+
+
+/* Alleen de kerstman reageert op een klik; de overige figuren blijven decoratief. */
+button.christmas-character {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button.christmas-character--santa {
+    border-radius: 18px;
+}
+
+button.christmas-character--santa:hover::before,
+button.christmas-character--santa.is-playing::before {
+    background: radial-gradient(ellipse, rgba(255, 202, 105, .48), rgba(246, 190, 96, 0) 74%);
+    filter: blur(9px);
+}
+
+button.christmas-character--santa:hover svg,
+button.christmas-character--santa.is-playing svg {
+    filter: drop-shadow(0 0 8px rgba(255, 206, 117, .55)) drop-shadow(0 4px 5px rgba(24, 15, 8, .22));
+}
+
+button.christmas-character--santa:focus-visible {
+    outline: 2px solid #e8bd68;
+    outline-offset: -2px;
+}
+
+button.christmas-character--santa:active svg {
+    transform: translateY(1px) scale(.97);
+}
