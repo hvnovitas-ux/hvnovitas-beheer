@@ -165,10 +165,77 @@ function renderSponsor(sponsor) {
 
 function renderChristmasCharacter(index) {
     const figure = CHRISTMAS_FIGURES[index % CHRISTMAS_FIGURES.length];
+
+    // Alleen de kerstman is interactief: bij een klik klinkt Jingle Bells.
+    if (figure.className === "christmas-character--santa") {
+        return `<button type="button"
+            class="christmas-character ${figure.className}"
+            data-christmas-song="jingle-bells"
+            aria-label="Speel Jingle Bells af"
+            title="Klik voor Jingle Bells">
+            ${figure.svg}
+        </button>`;
+    }
+
     return `<div class="christmas-character ${figure.className}" aria-label="${figure.name}">
         ${figure.svg}
     </div>`;
 }
+
+const JINGLE_BELLS_URL = "https://sheetsound.com/media/music/jingle-bells-festive.mp3?v=1371abe9fea9";
+let jingleBellsAudio = null;
+let jingleBellsStopTimer = null;
+
+function playJingleBells(button) {
+    if (!christmasDecorationsEnabled) return;
+
+    if (!jingleBellsAudio) {
+        jingleBellsAudio = new Audio(JINGLE_BELLS_URL);
+        jingleBellsAudio.preload = "auto";
+        jingleBellsAudio.volume = 0.72;
+    }
+
+    if (jingleBellsStopTimer) {
+        window.clearTimeout(jingleBellsStopTimer);
+        jingleBellsStopTimer = null;
+    }
+
+    jingleBellsAudio.pause();
+    button.classList.add("is-playing");
+
+    // De opname vermeldt het refrein vanaf 0:32. Start daar, zodat Jingle Bells meteen herkenbaar is.
+    try {
+        if (jingleBellsAudio.readyState >= 1) {
+            jingleBellsAudio.currentTime = 32;
+        } else {
+            jingleBellsAudio.addEventListener("loadedmetadata", () => {
+                if (christmasDecorationsEnabled) jingleBellsAudio.currentTime = 32;
+            }, { once: true });
+        }
+    } catch (error) {
+        console.info("Het refrein start vanaf het eerst beschikbare punt.", error);
+    }
+
+    const playRequest = jingleBellsAudio.play();
+    if (playRequest && typeof playRequest.then === "function") {
+        playRequest.then(() => {
+            jingleBellsStopTimer = window.setTimeout(() => {
+                jingleBellsAudio.pause();
+                button.classList.remove("is-playing");
+                jingleBellsStopTimer = null;
+            }, 11000);
+        }).catch(error => {
+            button.classList.remove("is-playing");
+            console.error("Jingle Bells kon niet worden afgespeeld:", error);
+        });
+    }
+}
+
+track.addEventListener("click", event => {
+    const button = event.target.closest("button[data-christmas-song='jingle-bells']");
+    if (!button || !christmasDecorationsEnabled) return;
+    playJingleBells(button);
+});
 
 function buildSponsorItems() {
     const decorationsAfter = new Map();
@@ -257,6 +324,16 @@ onValue(ref(db, "sponsors/_displaySettings/christmasDecorations"), snapshot => {
 
     if (enabled !== christmasDecorationsEnabled) {
         christmasDecorationsEnabled = enabled;
+
+        if (!enabled && jingleBellsAudio) {
+            jingleBellsAudio.pause();
+            jingleBellsAudio.currentTime = 0;
+            if (jingleBellsStopTimer) {
+                window.clearTimeout(jingleBellsStopTimer);
+                jingleBellsStopTimer = null;
+            }
+        }
+
         renderSlider();
     }
 }, error => {
