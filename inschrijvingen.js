@@ -172,6 +172,8 @@ function toonKaarten(lijst) {
 
                 </h3>
 
+                <p><strong>Type aanvraag:</strong> ${item.aanvraagtype || "Lidmaatschap"}</p>
+
                 <p>
 
                     📅 ${item.geboortedatum}
