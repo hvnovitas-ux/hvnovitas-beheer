@@ -44,6 +44,7 @@ function render() {
     const status = item.status || "Nieuw";
     return '<article class="request" data-id="' + escapeHtml(item.id) + '">' +
       '<div class="request-head"><h3>' + escapeHtml((item.voornaam || "") + " " + (item.achternaam || "")) + '</h3><span class="date">' + escapeHtml(dateLabel(item.created)) + '</span></div>' +
+      '<div class="status">Proeftraining</div>' +
       '<div class="status">' + escapeHtml(status) + '</div>' +
       '<div class="detail"><strong>Geboortedatum</strong><span>' + escapeHtml(item.geboortedatum || "—") + '</span><strong>Geslacht</strong><span>' + escapeHtml(item.geslacht || "—") + '</span><strong>E-mail</strong><span><a href="mailto:' + escapeHtml(item.email || "") + '">' + escapeHtml(item.email || "—") + '</a></span><strong>Telefoon</strong><span><a href="tel:' + escapeHtml(item.telefoon || "") + '">' + escapeHtml(item.telefoon || "—") + '</a></span></div>' +
       (item.opmerkingen ? '<div class="notes"><strong>Opmerking:</strong> ' + escapeHtml(item.opmerkingen) + '</div>' : '') +
